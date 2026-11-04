@@ -247,3 +247,68 @@ sections.
 | B-2 | CALCE data in a public repo | (a) Commit the raw CALCE files; (b) commit only a **derived OCV table** (SoC to V), cited to CALCE; (c) commit a **download-and-derive script** only, with the data fetched at run time | **(c) plus (b)**: the script is the reproducible path, and the small derived table lets tests run without network access. Raw files are never committed, because no licence is stated. Recorded in LIMITATIONS either way. |
 | B-3 | Who writes the OCV extraction script | Troy (it is battery modelling, next to his EKF) or Claude Code (a data tool under `tools/`, with Troy reviewing the method) | Troy's choice |
 | B-4 | Synthetic pack | 128S (vendor architecture) × N parallel 20R cells, sized for 10 min | Size N in `docs/SIZING.md` from the derived equation. The pack is labelled **synthetic**, not an Eaton or Samsung product (BE §3). |
+
+---
+
+## 9. Battery and EKF sources, version 2: Claude Code verification (2026-11-04)
+
+Source file: `docs/REFERENCES_BATTERY_EKF_V2.md` (Troy's research, pasted and saved unchanged).
+It **replaces CALCE** as the OCV source, because its data has an open licence.
+
+### 9.1 Checked by re-extracting the data
+
+- **Licence:** the Mendeley landing page says "Licence CC BY 4.0". Its citation is "Fernando, Alexa;
+  Kuipers, Matthias; Angenendt, Georg; Kairies, Kai-Philipp; Dubarry, Matthieu (2023), 'Relaxation
+  data for commercial NMC and LFP cells', Mendeley Data, v1, http://doi.org/10.17632/y8nstxmdrg.1".
+- **Download:** the formatted-data ZIP (1,247,758 bytes) contains `Readme.txt`, `plot_relaxation_data.m`,
+  and Protocol 1 and 2 `.mat` files for NMC and LFP. The MAT header reads "MATLAB 5.0 MAT-file".
+- **README:** the columns are Voltage (V), Time (s), C-rate of the previous step, DOD (%) and
+  Temperature (°C). Protocol 1 `.dis` rows 1–10 are C/25, 100 % to 10 % DOD, at 25 °C.
+- **Extraction:** a scratch script outside the repo used SciPy in a throwaway venv, so the project
+  dependencies are unchanged. **Every value in the reference's NMC and LFP tables matches exactly**.
+  The NMC discharge endpoints from 0 % to 90 % SoC are 2.908, 2.928, 2.945, 3.142, 3.196, 3.435,
+  3.620, 3.796, 3.987 and 4.076 V. Every endpoint is at t = 14,399.99 s, rate 25 (C/25), temperature
+  25 °C. Both sequences are monotonic.
+- **Charge branch:** 4.166 V at 100 % SoC and 4.084 V at 90 % SoC (cha row 5) both match.
+
+### 9.2 New observation (not in the reference): NMC hysteresis is large
+
+The C/25 four-hour rest endpoints, charge branch against discharge branch, at the same SoC:
+
+| SoC | Discharge (V) | Charge (V) | Gap |
+|---|---|---|---|
+| 20 % | 3.435 | 3.497 | 62 mV |
+| 40 % | 3.620 | 3.642 | 22 mV |
+| 60 % | 3.796 | 3.838 | 42 mV |
+| 80 % | 3.987 | 4.016 | 29 mV |
+| 90 % | 4.076 | 4.084 | 8 mV |
+
+- The gaps are far larger than any voltage-sensor noise in the references (±5 mV).
+- If the battery simulation uses one OCV curve and the EKF uses the same curve, hysteresis disappears
+  (the matched-model limitation).
+- If the battery simulation uses the branch it is on (charge or discharge) while the EKF uses one
+  curve, the EKF sees a real model error.
+- **Troy decides (B-5)** how hysteresis enters the simulated battery. It is next to his EKF file.
+
+### 9.3 Effect on decisions B-1 to B-4
+
+| # | Update | Claude Code's suggestion |
+|---|---|---|
+| B-1 | The OCV source is now **Fernando et al. (2023), LG INR18650MJ1, NMC-811, 25 °C, C/25 four-hour rest endpoints** (replacing CALCE) | Accept. A real rest-based OCV with an open licence. |
+| B-2 | CC BY 4.0 **allows** committing a derived table, with attribution | Commit the 10-point (plus 100 % charge-end) table as CSV with a CC BY 4.0 attribution note, plus the extraction script for reproduction. Raw .mat files are not committed. |
+| B-3 | Who writes the extraction script | Troy's choice. It needs SciPy to read `.mat` v5, which **is a new dev dependency**: it needs approval and an ADR, or the script stays outside the repo and only the CSV is committed. |
+| B-4 | The cell is now MJ1 (3.5 Ah, 3.635 V nominal, 10 A max discharge, vendor sheet) | Size the synthetic pack **by power, not energy**: the reference shows an energy-only pack would need about 6C, but MJ1 allows about 2.86C. That means more parallel strings than the energy target needs. The equation goes in `docs/SIZING.md`, and the result is labelled synthetic. |
+| B-5 | Hysteresis (new) | Troy decides: (a) ignore it, using one curve for both the simulated battery and the EKF, with a matched-model limitation; or (b) the simulated battery switches between branches while the EKF uses one curve, so the error is measured and reported |
+
+### 9.4 Also from the reference (not re-checked)
+
+- The **Eaton Samsung Gen 3 cabinet cells are LMO, not NMC** (its manual, Table 12). The Eaton
+  cabinet is only a voltage and topology example.
+- Delta UZR Gen3 is **NMC**: 140S, 518 V nominal.
+- These are vendor documents. Each will be opened before its value enters `config.py`.
+
+### 9.5 Troy's answers (2026-11-04)
+
+- **Approved as suggested:** B-1 (Fernando MJ1 OCV), B-2 (a derived CSV with CC BY 4.0
+  attribution, no raw files) and B-4 (pack sized by power).
+- **B-3 and B-5 are open.** Claude Code gave options, not a single suggestion, so Troy picks.
