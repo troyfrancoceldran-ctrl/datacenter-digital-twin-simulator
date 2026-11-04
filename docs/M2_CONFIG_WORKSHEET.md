@@ -488,3 +488,39 @@ From `config.py` values, assuming PF ≈ 1 for transformer loading. Recomputed i
   rated point, so fan power is likely **overstated** (simulated PUE slightly pessimistic). The
   capacity is at an 85 °F (29.4 °C) return-air rating point; other return temperatures differ. No
   supply voltage is printed in this brochure. Vendor document, not committed.
+
+### 11.5 Erden (2013) read in full (2026-11-04)
+
+Erden, H. S. (2013), *Experimental and Analytical Investigation of the Transient Thermal Response
+of Air Cooled Data Centers*, PhD dissertation, Syracuse University (SZ#36). Troy downloaded the
+PDF; Claude Code read all pages. © Erden 2013, All Rights Reserved: values are cited, the PDF is not
+committed.
+
+**What it measures (lab room 44.6 m², two 100 kW CRAHs, 12 simulated servers):**
+
+| Event | Result | Page | Fits our D20 case? |
+|---|---|---|---|
+| Chilled water cut, **fans still running** | CRAH coil time constant about **70 s** (bulk metal plus trapped water) | p. 48 | **No.** Our CRAH loses power, so its fans stop and no air crosses the coil. |
+| Chilled water restored | about 15 s (Shields 2009: 20 s) | p. 48, p. 6 | No |
+| CRAH switch-over (one off, one on) | Room airflow recovers in **about 30 s** (fan ramp up/down); chilled-water valve responds after about 85 s | p. 59 | **Partly.** It is the only measured fan spin timescale. |
+| CRAH fan failure (no airflow), 34.5 kW | Server inlet rises **8 °C in about 90 s**; his model treats the airflow loss as immediate | p. 63, App. E | Same kind of event (no cooling airflow). A cross-check for later, **not a target to tune to**. |
+| Room air time constant | about 40–45 s | p. 54 | Thermal model context (D12, Troy) |
+| Simulated server | time constant 12–15 min, thermal capacitance about 95 kJ/K; IBM BladeCenter about 5 min | pp. 75–77, p. 31 | Thermal model context (D12). Lab hardware, not the R6715. |
+
+**Findings (reported, nothing adjusted):**
+- **No source gives a CRAH heat-removal decay after power loss.** The 70 s value is for a
+  different event (fans running). Using it would misapply the source.
+- **The 60 s fallback in §11.1 has no support** and should be dropped.
+- Physically, when the fans stop, airflow and coil heat transfer stop together, so the decay is set
+  by fan spin-down. Erden's only fan timescale is the about 30 s flow change at a switch-over, and
+  his own model uses an immediate loss.
+- Khankari (2010), cited on p. 13: with CRAHs not on UPS, more than 90 % of heat during the cooling
+  loss goes into room air and rack enclosures. That supports D20's setup and points to room thermal
+  mass as the main factor (Troy's D12 model), not the CRAH decay.
+
+**Revised suggestion for C-8c (replaces 60 s):**
+- **τ = 10 s**, an ASSUMPTION derived from Erden's about 30 s airflow change (about 3τ to near zero).
+- Report every outage run also at **τ = 0** (Erden's own modelling choice) and **τ = 30 s**, so the
+  result's sensitivity to this unsourced number is visible.
+- Possible later cross-check: Erden's 8 °C in about 90 s (34.5 kW in 44.6 m²). Different room and
+  load, so it is a sanity check only, never a calibration target.
