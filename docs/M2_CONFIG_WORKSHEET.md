@@ -466,3 +466,25 @@ From `config.py` values, assuming PF ≈ 1 for transformer loading. Recomputed i
   outlasts it.
 - **The idle UPS load is 15.6 %** once switches, PDUs and transformer loss are included (SIZING
   said 12.6 % for servers only). It is still below the 25 % datasheet point (M2-b).
+
+### 11.4 Claude Code's source search (2026-11-04), after Troy said "you may"
+
+| Item | What Claude Code found and read | Effect on §11.1 |
+|---|---|---|
+| C-8b CRAH fan power | **Trane, "Precision Cooling, Chilled Water Perimeter Mounted", AH-SLB024-EN, 04/24/2020** (vendor PDF on trane.com, read p. 2). Model TR-COS-060-CW-( )-EC: net sensible **25.1 kW** (85.5 MBH) at 85 °F DB / 65.9 °F WB return, 45 °F EWT, high flow (10 °F ΔTw), "Includes motor heat @ rated ft3/min & esp"; **2700 ft³/min** at 0.5 inH2O esp; backward-curved EC blower, **nominal motor power 3.6 hp**. Model 096-CW: 39.6 kW, 4800 ft³/min, 4.1 hp. | New suggestion below. |
+| C-8a CRAH ΔT | From the same Trane row: 2700 ft³/min = 1.274 m³/s, so 25.1 kW implies an air ΔT of **16.25 K** at rated conditions. The trade rule (SZ#33) was 20 °F = 11.1 K. | Replace the trade ΔT with the datasheet's airflow. |
+| C-8c coast-down τ | Erden (2013) PDF: core.ac.uk and surface.syr.edu both return **403** to Claude Code. A related ITU paper covers **chilled-water interruption**, not fan power loss, so it fits D20 only partly. | Troy downloads the PDF (as with Eaton). Until then, fallback stays. |
+| C-4 transformer test PF | **10 CFR 431 Subpart K, Appendix A §5** (Cornell LII text, read): η = 100 · P_os / (P_os + P_ts), with P_os = P_or · L, where P_or is "the rated transformer apparent power (name plate)". Efficiency is computed on **apparent** power, so kVA is treated as W, which is the same as unity PF. Also §2.2: load loss referenced to 75 °C for dry-type. | Confirms the §11.2 arithmetic (189.2 W loss at 35 %). |
+| C-3 switch PF | Only **reseller** pages (e.g. CDW) say the 7050X3 PSUs (PWR-511-AC) are 80 PLUS Platinum. No Arista document found. The earlier PWR-501AC-R lead is tied to a different switch (7050CX3-32S). | 0.95 stays an ASSUMPTION; the reseller claim is noted as secondary support only. |
+
+**New suggestion for the CRAH (replaces C-8a, C-8b and the 1.25 margin):**
+- Model the CRAH on **Trane TR-COS-060-CW-EC**: 25.1 kW sensible, 1.274 m³/s rated airflow, fan
+  motor 3.6 hp (2,685 W).
+- The room's peak heat (20,667 W, §11.2) is 82 % of 25.1 kW, a margin of **1.21**. This **replaces
+  the assumed 1.25 margin** with a real catalogue size, so one assumption goes away.
+  The 096 model (39.6 kW) would give a margin of 1.92, much more oversized.
+- Fan power at other airflows follows the affinity law, power ∝ flow³ (SZ#34).
+- **Limits to state:** "nominal motor power" is a motor rating, not measured input power at the
+  rated point, so fan power is likely **overstated** (simulated PUE slightly pessimistic). The
+  capacity is at an 85 °F (29.4 °C) return-air rating point; other return temperatures differ. No
+  supply voltage is printed in this brochure. Vendor document, not committed.
