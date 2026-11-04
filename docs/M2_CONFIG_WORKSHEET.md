@@ -524,3 +524,10 @@ committed.
   result's sensitivity to this unsourced number is visible.
 - Possible later cross-check: Erden's 8 °C in about 90 s (34.5 kW in 44.6 m²). Different room and
   load, so it is a sanity check only, never a calibration target.
+
+### 11.6 Troy's answer (2026-11-04)
+
+- **All §11 suggestions approved**, with the revisions in §11.4 (Trane CRAH replaces the 1.25 margin
+  and the trade ΔT) and §11.5 (coast-down τ = 10 s, with 0 s and 30 s runs).
+- All values are now in `config.py`. Unit conversions cite NIST SP 811 Appendix B.9 (checked).
+- M2 `config.py` is complete. Thermal parameters remain Troy's (D12, `model/thermal.py`).

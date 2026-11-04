@@ -89,8 +89,8 @@ files, so Claude Code can build them while Troy works on M5–M7.
 - [ ] **M2: Sourced config** (Troy chooses values; Claude finds candidate sources and drafts)
       - `config.py`: each constant gets a citation or `# ASSUMPTION:` with a reason.
       - The README assumption list starts here.
-      - 2026-11-04: first `config.py` with the decided, checked values (`feat/config-py`). Open
-        values C-1 to C-10 are in worksheet §10.
+      - 2026-11-04: `config.py` complete on `feat/config-py` (C-1 to C-12 decided, worksheet
+        §10-§11). Thermal parameters stay with Troy (D12).
 
 - [ ] **M3: Core skeleton without UPS or thermal** (Claude)
       - `assets/base_asset.py`, `engine.py` (`step(dt_s)`, integer tick counter), `bus.py`,
@@ -224,3 +224,6 @@ files, so Claude Code can build them while Troy works on M5–M7.
 - 2026-11-04: Eaton 93PS PDF read (Troy downloaded it): 30 kW efficiency and PF in `config.py`,
   checked against the datasheet heat-loss row. Troy chose C-5 (a), 128S checked against the Galaxy
   VS range, and approved C-7 (coulombic efficiencies). SPEC §4.4 amended.
+- 2026-11-04: Troy approved all worksheet §11 values: Trane TR-COS-060-CW CRAH, coast-down τ = 10 s
+  (Erden 2013 read; no direct source), shed thresholds, utilisation curve, R0, charge rule. `config.py`
+  is complete for M2; 42 tests pass.

@@ -108,6 +108,10 @@ continuous-load rule is UNVERIFIED and not in REFERENCES. Branch circuits are dr
   With servers only, this is about 24.3 kW, finalised once the pending terms are known. The
   1.25 margin is an `# ASSUMPTION:`, pending the sizing prompt (item 7).
 
+**Update 2026-11-04:** superseded by a catalogue unit. The CRAH is the Trane TR-COS-060-CW-EC
+(25.1 kW sensible, worksheet §11.4), about 1.2× the room's peak heat. The 1.25 margin is no longer
+used.
+
 ## Step 7: free choice: time step and run length (SUGGESTION)
 
 - **Suggested `DT_S` = 1 s.** It must be much smaller than the shortest thermal time constant in
@@ -128,7 +132,7 @@ continuous-load rule is UNVERIFIED and not in REFERENCES. Branch circuits are dr
 | 2 | Servers per rack | 10 / 8 / 6 | 1 |
 | 3 | UPS headroom | 30 kW rating (about 65 % at peak) | 2 |
 | 4 | Battery ride-through | 10 min at peak IT | 2, 3 |
-| 5 | Cooling margin | 1.25 × peak heat, one unit | 7 |
+| 5 | Cooling capacity | Trane TR-COS-060-CW-EC, 25.1 kW (about 1.2× peak); replaced the 1.25 margin | 7 |
 | 6 | Time step, runs | 1 s; a 24 h day and a 2 h outage | 12 |
 
 If a source later gives a different typical value, the value changes **before** results are
