@@ -208,7 +208,6 @@ Each one is opened before the constant that cites it goes into `config.py`.
 ### 7.1 Troy's answers (2026-11-04)
 
 - **Accepted as suggested:** M2-a, M2-b, M2-c, M2-e, M2-f, M2-g.
-- **M2-d (battery chemistry): open.** Claude Code made no suggestion, so Troy still chooses VRLA or
-  Li-ion.
+- **M2-d (battery chemistry): Li-ion** (Troy, 2026-11-04). The subtype (NMC or LFP) is D8a.
 - **Rule:** a missing or unreachable source is written into `docs/LIMITATIONS.md` as a project
   limitation. The value is never invented.

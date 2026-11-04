@@ -41,7 +41,7 @@ Taken from `CLAUDE.md`. That file wins if the two ever disagree.
 | D5a | AC model depth for v1 | Proposed: per-phase P and Q. Each rack is assigned to a phase, with a power factor per load. Outputs are line currents, phase imbalance and S. The UPS battery side is DC. Harmonics, transients and voltage dynamics are out of scope and stated as limits. | **ACCEPTED 2026-11-04**. Per-phase was chosen over balanced-only because rack-to-phase balancing is a real PDU concern. |
 | D6 | Runner overrun policy | Never skip a physics tick; catch up and report the lag. | OPEN |
 | D7 | Paced-runner output | stdout summary plus a CSV/JSONL file. A live stream comes later and would be a new dependency. | OPEN |
-| D8 | SoC estimator (EKF) in scope? | No. | OPEN |
+| D8 | SoC estimator (EKF) in scope? | Yes (Troy, 2026-11-04). A one-state EKF for the Li-ion UPS battery, re-derived from the lunar design (`estimator/include/ekf.hpp`: coulomb-count predict, OCV-voltage correct). The shedding controller acts on the **estimated** SoC. | **ACCEPTED 2026-11-04**. D8a: **NMC**. D8b: **pure Python**, standard library only, re-derived from the lunar `ekf.hpp`, with a header naming that file. D8c: **Troy writes it** (proposed path `estimation/ekf.py`; Troy adds it to the CLAUDE.md list himself; Claude Code writes only the spec header, stub and tests). D8d: sources being searched by Troy (Claude chat and Perplexity). |
 | D9 | Which lunar files may be copied (not just re-derived)? | Decide per file at each milestone. | OPEN |
 | D10 | Dependencies | stdlib plus `pytest` only. matplotlib is asked about at M8. | Superseded by D13 |
 | D11 | Repo setup | `git init` here, with `Jarvis/` and `first_prompt_*.md` in `.gitignore` so the lunar copy is never committed. | **DONE 2026-11-04**: `git init` run, `.gitignore` verified (`git check-ignore -v Jarvis` → `.gitignore:2:Jarvis/`) |
@@ -107,6 +107,11 @@ files, so Claude Code can build them while Troy works on M5–M7.
 - [ ] **M5: UPS** (Claude writes `assets/ups.py` plus the `ups_dispatch.py` spec, stub and tests;
       **Troy** implements `ups_dispatch.py`; needs D2)
       - Adds a scripted grid-outage scenario.
+
+- [ ] **M5b: SoC estimator (EKF)** (Claude Code writes the spec, stub and tests; **Troy** writes `estimation/ekf.py`; after M5; needs D8d)
+      - A one-state EKF fed by a modelled battery instrument (current noise and fixed bias, voltage
+        noise) and seeded per SPEC §9. The shedding controller acts on the estimated SoC.
+      - Measured against true SoC across several seeds, with raw output under `results/`.
 
 - [ ] **M6: Thermal model** (Claude writes the `model/thermal.py` spec, stub and tests; **Troy**
       implements it; needs D12)
@@ -195,3 +200,7 @@ files, so Claude Code can build them while Troy works on M5–M7.
   Claude Code re-checked the sources that feed constants (worksheet §6). It found 5 discrepancies,
   including that the handoff's 80 PLUS Titanium PF wording is the Platinum line. Troy accepted
   M2-a/b/c/e/f/g. M2-d (battery chemistry) is open. `docs/LIMITATIONS.md` started.
+- 2026-11-04: M2-d: battery chemistry is Li-ion. D8 changed to in scope: EKF from the lunar design.
+  Finding: the lunar OCV polynomial (`config.py` OCV_POLY_NMC) has no cited source, so it cannot be
+  copied as a sourced constant. The lunar notes also say an LFP polynomial fit folds back
+  (non-monotonic OCV).
