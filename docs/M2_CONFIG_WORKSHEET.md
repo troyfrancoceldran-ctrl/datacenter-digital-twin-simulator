@@ -211,3 +211,39 @@ Each one is opened before the constant that cites it goes into `config.py`.
 - **M2-d (battery chemistry): Li-ion** (Troy, 2026-11-04). The subtype (NMC or LFP) is D8a.
 - **Rule:** a missing or unreachable source is written into `docs/LIMITATIONS.md` as a project
   limitation. The value is never invented.
+
+---
+
+## 8. Battery and EKF sources: Claude Code verification (2026-11-04)
+
+Source file: `docs/REFERENCES_BATTERY_EKF.md` (Troy's research, unchanged). **BE#** refers to its
+sections.
+
+### 8.1 Checked
+
+| Item | What Claude Code found | Result |
+|---|---|---|
+| CALCE data page (BE §1) | The page loads. The INR18650-20R section has direct download links. Terms text: "Use of this data for publication purposes should include references to the CALCE article(s)…". **No licence** is stated. | Matches the file |
+| CALCE heading swap (BE findings) | The "Low Current OCV" text describes pulse relaxation "at every 10% SOC" (an incremental-type test). The "Incremental Current OCV" text describes a continuous C/20 discharge and charge with "Average voltage of charging and discharging" (a low-current-type test). | **Confirmed**: the headings and procedures are swapped |
+| CALCE 25 °C files | `SP1_25C_LC_OCV_11_5_2015.zip` 200, `SP3_25C_LC_OCV_11_16_2015.zip` 200, `SP3_25C_IC_OCV_12_2_2015.zip` 200, initial-capacity files 200. **`SP1_25C_IC_OCV_12_2_2015.zip` returns 404.** | **New finding**: one file is missing on the server |
+| CALCE A123 LFP file (BE §7) | `A123_OCV-10-20120629.zip` 200 | Downloads |
+| TI BQ76952 (BE §5) | Product page: coulomb counter "input offset error < 1 µV (typical)", cell voltage "< 10 mV (typical)". | Matches |
+| TI INA240 (BE §5) | Product page: input offset ±25 µV max, gain error 0.2 %, gain drift 2.5 ppm/°C. The offset **drift** shown is **0.05 µV/°C typical**. The file's "250 nV/°C maximum" is not on the product page (it may be in the datasheet). | Mostly matches; the max drift is UNVERIFIED |
+| Plett 2004 Part 1 PDF (BE §6) | The author-hosted PDF loads (200, application/pdf). Content not re-read; the EKF equations are Troy's file (D8c). | Loads |
+| SAE 2026 CE paper and Bayreuth record (BE §4) | Both pages load. | Loads |
+
+### 8.2 Not reachable by Claude Code: Troy to open in a browser, or record as a limitation
+
+- The Samsung INR18650-20R datasheet mirror (akkuparts24.de) returns 403 to scripts. This datasheet
+  is the source for 2.0 Ah, 3.6 V, 2.5–4.2 V, 22 A continuous and ≤18 mΩ at 1 kHz.
+- The Eaton Samsung Li-ion guide spec (.docx) timed out. It is the source for the 128S architecture
+  and 486 V nominal, 380 V end of discharge.
+
+### 8.3 Decisions for Troy
+
+| # | Decision | Options | Claude Code's suggestion |
+|---|---|---|---|
+| B-1 | OCV data file | CALCE 20R **low-current** (continuous C/20) at 25 °C, sample 1 or 3; or the **incremental** (rest-based) test, where only sample 3 downloads | Use the test whose recorded current trace shows rests, which is the true OCV. Decide after inspecting the files, as the handoff advises. |
+| B-2 | CALCE data in a public repo | (a) Commit the raw CALCE files; (b) commit only a **derived OCV table** (SoC to V), cited to CALCE; (c) commit a **download-and-derive script** only, with the data fetched at run time | **(c) plus (b)**: the script is the reproducible path, and the small derived table lets tests run without network access. Raw files are never committed, because no licence is stated. Recorded in LIMITATIONS either way. |
+| B-3 | Who writes the OCV extraction script | Troy (it is battery modelling, next to his EKF) or Claude Code (a data tool under `tools/`, with Troy reviewing the method) | Troy's choice |
+| B-4 | Synthetic pack | 128S (vendor architecture) × N parallel 20R cells, sized for 10 min | Size N in `docs/SIZING.md` from the derived equation. The pack is labelled **synthetic**, not an Eaton or Samsung product (BE §3). |

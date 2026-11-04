@@ -63,3 +63,20 @@ Each entry gives what the limitation is, why it exists, and what it affects. R#n
 ## Timing
 
 - **Soft real-time only.** The runner reports lateness and overruns. It makes no deadline guarantee.
+
+## Battery and estimator (added 2026-11-04)
+
+- **The pack is synthetic:** 20R-class NMC cells scaled to a vendor-like 128S string. It is not a
+  real UPS battery product.
+- **The OCV curve comes from one 2 Ah cell** (CALCE INR18650-20R) at 25 °C. There is no temperature
+  dependence or ageing, and the pack is treated as identical, balanced cells (no weakest-cell
+  cutoff).
+- **The CALCE data has no stated licence.** Raw files are not redistributed (B-2).
+- **Internal resistance is constant.** The datasheet's ≤18 mΩ is 1 kHz AC impedance, not a measured
+  DC resistance against SoC.
+- **A one-state EKF cannot estimate sensor bias.** Voltage feedback limits drift but can leave a
+  persistent SoC offset. This is measured and reported, not claimed away.
+- **Matched model:** the simulated battery and the EKF use the same model, so results are a software
+  demonstration, not validation against real battery dynamics.
+- **Sensor noise levels are assumptions.** Vendor accuracy specs are bounds, not noise standard
+  deviations.
