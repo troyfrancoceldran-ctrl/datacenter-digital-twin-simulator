@@ -54,7 +54,7 @@ Taken from `CLAUDE.md`. That file wins if the two ever disagree.
 | D20 | Cooling during an outage | The cooling unit is on the utility (non-UPS) path. On power loss its draw stops, and heat removal decays as exp(−t/τ) (fan coast-down and residual coil cold). τ is an `# ASSUMPTION:` unless sourced, and is never tuned. | **ACCEPTED 2026-11-04** (SPEC §4.6) |
 | D21 | Losses that heat the room | Transformer and rack PDU losses: yes. UPS losses: no (separate electrical room). | **ACCEPTED 2026-11-04** |
 | D22 | What the cooling controller sets | The CRAH supply-air setpoint, with rack inlet kept in the ASHRAE recommended envelope (REFERENCES #26). | **ACCEPTED 2026-11-04** |
-| D23 | Web page, as in the lunar sim | Proposed in two steps, both standard library only: (a) a static page that replays a recorded run, can be hosted on GitHub Pages, and is labelled "simulation"; (b) a live view where the paced runner streams records to the browser over Server-Sent Events from `http.server`. Charts are drawn by hand in SVG or canvas, unless Troy approves a JS library. | OPEN, Troy |
+| D23 | Web page (an enhanced version of the lunar page) | The browser only displays; all physics stays in Python, so no JS physics port and no conformance drift. **v1 replay page** (after M8, static, hostable on GitHub Pages): live SVG SLD, 3-phase panel (bars, imbalance, neutral current, phasor diagram, primary vs secondary currents), rack elevation view, inlet temperature against the ASHRAE bands (no invented spatial heat map), source on hover from `config.py`, energy panel with simulated PUE. **v2 live page** (after M4): records streamed from the paced runner over `http.server`; what-if controls (outage, setpoint, utilisation, force shed) applied at tick boundaries and logged, so a run replays exactly; honest timing panel. **Later:** timeline and run comparison. | **ACCEPTED 2026-11-04**, including the what-if controls. Charts: uPlot, vendored and pinned, for time series only (ADR 0002). |
 
 ## Milestones
 
@@ -125,6 +125,21 @@ files, so Claude Code can build them while Troy works on M5–M7.
       - Covers assumptions, limits, and a one-command reproduction of every number.
       - Every number is re-run to confirm it reproduces before publishing.
       - **Troy pushes.**
+
+- [ ] **W1: Web page v1, replay** (Claude; after M8; D23, ADR 0002)
+      - A static page that replays a recorded JSONL run and can be hosted on GitHub Pages. Every view
+        says "simulation".
+      - Views: SVG single-line diagram (SPEC §2a) with live values; 3-phase panel (bars, imbalance,
+        neutral current, phasors, primary vs secondary currents); rack elevation; inlet temperature
+        against the ASHRAE bands; source on hover generated from `config.py`; energy and simulated
+        PUE.
+      - uPlot is vendored with its version, source URL and SHA-256 recorded.
+
+- [ ] **W2: Web page v2, live** (Claude; after W1 and M4)
+      - The paced runner streams records to the browser over the standard-library `http.server`.
+      - What-if controls (outage, setpoint, utilisation, force shed) are applied at tick boundaries
+        and logged, so any run replays exactly.
+      - A timing panel labelled "soft real-time, no deadline guarantee".
 
 - [ ] **M10: AI cooling setpoint optimizer** (after the v1 release in M9; needs D14 and a
       dependency decision)
