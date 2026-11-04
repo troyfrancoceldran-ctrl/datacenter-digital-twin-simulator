@@ -311,4 +311,7 @@ The C/25 four-hour rest endpoints, charge branch against discharge branch, at th
 
 - **Approved as suggested:** B-1 (Fernando MJ1 OCV), B-2 (a derived CSV with CC BY 4.0
   attribution, no raw files) and B-4 (pack sized by power).
-- **B-3 and B-5 are open.** Claude Code gave options, not a single suggestion, so Troy picks.
+- **B-3:** Claude Code writes the extraction script, in the repo, licences permitting. It is
+  `tools/extract_ocv_fernando.py`; SciPy is tools-only (ADR 0003).
+- **B-5: option (b).** The simulated battery follows the charge or discharge branch, and the EKF uses
+  one curve (SPEC §4.4).

@@ -258,13 +258,32 @@ The PDU has two stages, so the 3-phase step-down is visible in the output.
 
 ### 4.4 UPS (`assets/ups.py`)
 - Efficiency depends on output load fraction: `η(P_out / *UPS_RATED_W*)`, interpolated linearly from
-  points at 25/50/75/100 % load. The points come from R#13 Table ES1 (2005-vintage hardware; label
-  it that way). The R#13 link is still UNVERIFIED.
-- Rectifier input power factor *UPS_INPUT_PF*: no source yet (it will be an `# ASSUMPTION:`).
+  points at 25/50/75/100 % load.
+  - **Amended 2026-11-04 (M2-a, M2-b):** the points come from the Eaton 93PS datasheet
+    (REFERENCES_SIZING row 24, vendor, 400 V class). R#13 is cited as history only. Below 25 % load,
+    efficiency is held at its 25 % value (a stated limit).
+- Rectifier input power factor varies with load, interpolated from the same datasheet (M2-c).
 - Battery state: `energy_wh`. Bounds are *BATT_MIN_WH* ≤ `energy_wh` ≤ *BATT_CAPACITY_WH*.
 - Battery limits and efficiencies: charge and discharge power limits *BATT_MAX_CHARGE_W* and
   *BATT_MAX_DISCHARGE_W*, and efficiencies *ETA_CHG* and *ETA_DIS*. Chemistry context is in R#11
   and R#12 (R#12 applies to lead-acid only).
+- **Battery electrical model (amended 2026-11-04: M2-d Li-ion, D8a NMC, B-1, B-4, B-5).**
+  - **Cells and pack:** a synthetic pack of LG INR18650MJ1 NMC cells, *N_S* in series × *N_P* in
+    parallel. *N_P* is sized by the cell's discharge-current limit, not by energy alone (B-4,
+    `docs/SIZING.md`).
+  - **OCV from data:** pack OCV is `N_S · OCV_cell(z)`, with `OCV_cell` interpolated piecewise-linearly
+    from `data/ocv/nmc_mj1_c25_rest_25c.csv` (Fernando et al. 2023, CC BY 4.0). There is no
+    extrapolation outside the measured SoC range of a branch; the boundary rule is set at M5.
+  - **Two branches (hysteresis, B-5):** the simulated battery uses the **discharge** branch while
+    discharging and the **charge** branch while charging. At rest it keeps the branch of its last
+    non-zero current. Switching instantly between branches is an `# ASSUMPTION:`; real hysteresis
+    changes gradually.
+  - **Terminal voltage:** `V = OCV_branch(z) − I · R0_pack`, with `R0_pack = (N_S / N_P) · R0_cell`.
+    R0 is constant and labelled an `# ASSUMPTION:`, because the MJ1 datasheet gives only 1 kHz AC
+    impedance.
+  - **EKF (Troy's `estimation/ekf.py`, M5b):** it uses **one** OCV curve of Troy's choosing. The
+    difference between the branches is therefore a real model error, and it is measured and
+    reported.
 - `charge(p_w, dt_s) -> float` returns the power actually absorbed. `discharge(p_w, dt_s) -> float`
   returns the power actually delivered. The battery never charges and discharges in the same tick.
 - The `max_discharge_power_w` attribute is **declared** in the base class. This avoids the lunar

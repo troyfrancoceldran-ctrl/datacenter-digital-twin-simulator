@@ -1,0 +1,4 @@
+# Optional data-preparation tools (ADR 0003). Not used by the simulation, its tests or CI.
+# Install: pip install -r requirements-tools.txt
+numpy==2.5.4
+scipy==1.18.1
