@@ -62,13 +62,14 @@ Section numbers like "SPEC §5" refer to `docs/SPEC.md`.
 - D1. **DC link:** `p_rect + p_batt_discharge − p_batt_charge + p_unserved_dc = p_dc_demand`.
 - D2. **UPS:** `p_ups_in = p_ups_out + p_ups_loss + (charge drawn from the rectifier)`, with the
   battery terms on the DC side as in SPEC §4.4.
-- D3. **PDU chain:** `p_ups_out = Σ_phases p_ph + p_xfmr_loss + p_pdu_loss`, and
-  `Σ_phases p_ph = p_it_served`.
+- D3. **PDU chain:** `p_ups_out = Σ_branches p_br + p_xfmr_loss + p_pdu_loss`, and
+  `Σ_branches p_br = p_it_served`.
 - D3a. **Transformer step-down:** with no loss, primary apparent power equals secondary apparent
   power. Balanced secondary currents scale to the primary by the voltage ratio. An unbalanced
   secondary gives unequal primary currents (the delta phasor relation).
-- D3b. **Neutral current:** it is 0 for a perfectly balanced, equal-PF secondary, and > 0 when a
-  phase is unloaded.
+- D3b. **Line-to-line loads (D19):** `i_neutral_a == 0` on every tick in v1, because all racks
+  are line-to-line. With balanced branches, each line current is √3 × the branch current.
+  Loading one branch only gives two equal non-zero line currents and a third line current of 0.
 - D3c. **PSU split (no double counting):** for every server, `p_dc_w + p_psu_loss_w = P_wall`.
   Wall power is identical with and without the PSU model attached.
 - D4. **IT accounting:** `p_it_demand = p_it_served + p_shed + p_unserved`. Every term is ≥ 0.
@@ -81,7 +82,7 @@ Section numbers like "SPEC §5" refer to `docs/SPEC.md`.
 
 - E1. `BATT_MIN_WH ≤ batt_energy_wh ≤ BATT_CAPACITY_WH` and `0 ≤ batt_soc_frac ≤ 1` on every tick.
 - E2. The battery never charges and discharges in the same tick.
-- E3. `S ≥ |P|` and `S ≥ |Q|` per phase. All currents are ≥ 0, and `i_imbalance_frac` is ≥ 0.
+- E3. `S ≥ |P|` and `S ≥ |Q|` per branch. All currents are ≥ 0, and `i_imbalance_frac` is ≥ 0.
 - E4. During an outage, `p_grid_w = 0` and `p_rect_w = 0`. If cooling is not on the UPS (D20),
   `p_cooling_w = 0`.
 - E5. The setpoint stays within its configured bounds.
