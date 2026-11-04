@@ -1,0 +1,249 @@
+# M2 worksheet: values for `config.py`
+
+**Status: DRAFT, 2026-11-04.** Claude Code checked each source and recorded what it says. **Troy
+chooses** each value. `config.py` is written only from rows that have a decision.
+
+**How to read this**
+
+- **Checked:** Claude Code opened the source and read the value itself.
+- **UNVERIFIED:** the source could not be opened or read. Troy opens it, or the constant becomes an
+  `# ASSUMPTION:`.
+- **ASSUMPTION:** there is no source. The value needs a one-line reason, and it goes into the README
+  assumptions list.
+- **R#n** is entry n in `docs/REFERENCES.md`.
+
+---
+
+## 1. Checked today
+
+### 1.1 ASHRAE inlet-temperature envelope (R#26): checked
+
+Source: ASHRAE TC 9.9 Reference Card, *2021 Equipment Thermal Guidelines for Data Processing
+Environments*, © 2021, 2024, from the 5th ed. Revised and Expanded. Table 2.1 is on page 2, its note f
+on page 3, and Table 2.2 on page 4. All values are rack **inlet** dry-bulb temperatures.
+
+| Constant | Value | Where |
+|---|---|---|
+| `INLET_RECOMMENDED_MIN_C` / `_MAX_C` | 18 / 27 °C | Table 2.1, "Recommended, A1 to A4" |
+| `INLET_ALLOWABLE_A1_MIN_C` / `_MAX_C` | 15 / 32 °C | Table 2.1, A1 |
+| `INLET_ALLOWABLE_A2_MIN_C` / `_MAX_C` | 10 / 35 °C | Table 2.1, A2 |
+| (H1 high-density class) | recommended 18 to 22 °C, allowable 15 to 25 °C | Table 2.2 |
+| `INLET_MAX_CHANGE_1H_C` / `_15MIN_C` | 20 °C in an hour, and no more than 5 °C in any 15 minutes | Table 2.1, note f |
+
+- **Correction for REFERENCES #26:** the card's own title is "2021 Equipment Thermal Guidelines…",
+  and it calls the inlet-temperature limit in note f a "temperature change within a specified period
+  of time and not a rate of change".
+- **Usage note:** the card says it "may not be quoted or reproduced without permission". Citing
+  individual values with a reference is normal; copying the table into the repo is not. `config.py`
+  and the README will cite values only.
+- **Bonus:** note f gives a real limit on how fast inlet temperature may change. That makes a good
+  metric for the outage scenario at M8 (D20 coast-down).
+- **Decision for Troy:** which equipment class to use. **A1** is the one for enterprise servers in a
+  tightly controlled data center (card p. 6). That is proposed.
+
+### 1.2 Server type: SPECpower_ssj2008 results (R#19), checked
+
+Shortlist from results published in 2025 Q3. Wall power and PF come from each result's
+`-power.txt` details report. "PSU" is the benchmark configuration.
+
+| Result | Vendor / model (as SPEC names it) | Form | CPU | PSU in test | P at 100 % | P at active idle | PF at 100 % / idle | Test voltage |
+|---|---|---|---|---|---|---|---|---|
+| [20250729-01531](https://www.spec.org/power_ssj2008/results/res2025q3/power_ssj2008-20250729-01531.txt) | Dell Inc. PowerEdge R6715 | 1U, 1 node | AMD EPYC 9845 | 1 × 800 W | 374 W | 72.8 W | 0.991 / 0.871 | 208 V |
+| [20250724-01530](https://www.spec.org/power_ssj2008/results/res2025q3/power_ssj2008-20250724-01530.txt) | Compal SR230-2 | 2U, 1 node | Intel Xeon 6787P | 1 × 1300 W | 753 W | 166 W | 0.992 / 0.918 | 227–230 V |
+| [20250613-01526](https://www.spec.org/power_ssj2008/results/res2025q3/power_ssj2008-20250613-01526.txt) | Quanta D44N-1U | 1U, 1 node | AMD EPYC 9965 | 1 × 1600 W | 834 W | 128 W | 0.997 / 0.920 | 220–221 V |
+| [20250811-01533](https://www.spec.org/power_ssj2008/results/res2025q3/power_ssj2008-20250811-01533.txt) | H3C UniServer R4900 G7 | 2U, 1 node | Intel Xeon 6780E | 1 × 1600 W | 669 W | 169 W | not read yet | not read yet |
+
+Each result also has all 11 points (active idle and 10 %…100 %) for power and PF. Claude Code
+copies these into `config.py` only after Troy picks a result.
+
+**Findings that affect the model**
+
+1. **The benchmarks run with one PSU.** All four were tested with a single PSU, but real servers
+   usually run two (1+1) sharing the load. SPEC §4.2 already keeps wall power from the measurement
+   and uses the PSU model only to split it for reporting. Labelling the 1+1 configuration an
+   `# ASSUMPTION:` is still needed.
+2. **The test voltages (208–230 V) do not match D19's 120 V.** D19 puts racks line-to-neutral on
+   208Y/120 V, so each server sees 120 V. Every shortlisted server was measured at 208–230 V. PSU
+   efficiency and PF are a little different at 120 V, and 120 V doubles the current for the same
+   power. Options for Troy (this does **not** change D19 by itself):
+   - (a) Keep 120 V line-to-neutral and label the voltage difference as a stated limit.
+   - (b) Use 415Y/240 V line-to-neutral: 240 V per server, close to the test voltage, and still one
+     phase per rack, so the D5a and D19 model is unchanged. Whether 415Y/240 V is a nominal voltage
+     in ANSI C84.1 is **UNVERIFIED**.
+   - (c) Racks line-to-line at 208 V. That matches the Dell test voltage, but each rack spans two
+     phases, which reopens D19.
+3. The older REFERENCES sample (#19, res2022q4-01196) is a 2-node ARM system with one shared PSU.
+   Its summary file has no PF. It is not a good fit for a typical rack server.
+
+**Proposed:** Dell PowerEdge R6715, 20250729-01531. It is 1U, its power range suits a small room, and
+its test voltage of 208 V is the closest to this project's distribution.
+
+### 1.3 SPEC fair use (R#19)
+
+SPEC's fair-use rules apply when results are used publicly. Before M9, Troy reads
+https://www.spec.org/products/fairuse/spec_power/ (the link loads; its content has not been
+checked). The README cites the result URL and does not present derived numbers as SPEC metrics.
+
+---
+
+## 2. Not yet checked: Troy to open, or the value becomes an `# ASSUMPTION:`
+
+| Constant | Candidate source | Why not checked |
+|---|---|---|
+| `V_LL_UTILITY` (480Y/277), `V_LL_SECONDARY` / `V_LN_SECONDARY` (208Y/120), 60 Hz | ANSI C84.1 (R#6) | Paywalled; the sales page blocks automated access. 60 Hz is in the standard's title on the sales page. |
+| `UPS_EFF_25/50/75/100` (double conversion) | LBNL UPS report, Table ES1 (R#13) | The page blocks automated access. |
+| `PSU_EFF_10/20/50/100` | 80 PLUS 230 V Internal Redundant table (R#20) | The program page lists the category but not the numbers. The per-level pages were not opened. |
+| `XFMR_EFF` | US DOE efficiency standard for low-voltage dry-type distribution transformers | Not in REFERENCES. Troy to find. |
+| Shed fractions | LBNL-5763E (R#40) | The PDF downloaded, but text extraction needs a tool that is not installed (poppler). Troy can read Sec. 4.0 and Sec. 5.1. |
+| Battery chemistry and efficiencies | IEEE 1184-2022 (R#11) | Paywalled. |
+| Air `c_p` and density | Needs a citation (an engineering handbook or NIST) | Not in REFERENCES. |
+
+---
+
+## 3. No source expected: labelled `# ASSUMPTION:` with a reason
+
+These are either **scenario design choices** (sizing a hypothetical room) or quantities that have no
+public source. Troy picks the values. Claude Code does not propose numbers, so that nothing is tuned
+toward a result.
+
+| Constant | Kind | Notes |
+|---|---|---|
+| `DT_S` (time step), run length, `SEED` | Scenario | `dt_s` must be small next to the thermal time constant (D12). |
+| Number of racks, servers per rack, phase of each rack, tier of each rack | Scenario | Racks are spread over phases A, B and C. Some imbalance is useful for showing neutral current. |
+| `UPS_RATED_W`, `BATT_CAPACITY_WH` (from a ride-through time at full IT load), `BATT_MIN_WH`, charge and discharge limits | Scenario | Sizing choices, stated as such. |
+| `UPS_INPUT_PF` | ASSUMPTION | No source found (R#15 gap). |
+| `RACK_PDU_EFFICIENCY` | ASSUMPTION | No source (R#9 gap). |
+| ToR switch power and PF | ASSUMPTION, or a datasheet Troy picks | |
+| `CRAH_CAPACITY_W`, airflow, fan power model | Scenario plus ASSUMPTION | No CRAH curves (REFERENCES §6 gap). |
+| `CRAH_COAST_TAU_S` | ASSUMPTION | D20. Never tuned. |
+| Shed and restore SoC thresholds, dwell time in seconds | ASSUMPTION | Informed by R#40 once it has been read. |
+| Utilisation profile | Scenario | Synthetic, or a scaled trace (R#22–R#25). Scaling is an assumption. |
+| Thermal parameters | **Troy** (D12, model/thermal.py) | Structure from R#28 and R#29. |
+
+---
+
+## 4. Decisions for Troy
+
+1. ASHRAE class for the limits: A1 (proposed), or another?
+2. Server type: pick one result from §1.2 (proposed: Dell R6715, 01531).
+3. The voltage mismatch in §1.2, finding 2: option (a), (b) or (c)?
+4. The §2 sources: will you open them, or should those values become assumptions for now?
+5. The §3 scenario sizes: your values, or should Claude Code draft a starter scenario for you to
+   change? Any draft would be labelled as Claude Code's suggestion, with a reason for each number.
+
+---
+
+## 5. Decisions recorded (2026-11-04)
+
+1. ASHRAE class: **A1**. Recommended 18–27 °C, allowable 15–32 °C, change limits from note f.
+2. Server type: **Dell PowerEdge R6715**, SPECpower result 20250729-01531, tested Jun 29, 2025. The
+   result lists its PSU as "1 x 800W Titanium Efficiency", so the PSU model uses the **80 PLUS
+   Titanium** row of the 230 V Internal Redundant table (R#20, still to be read).
+3. Voltage: **option (c)**, racks line-to-line at 208 V. D19 is amended and the SPEC (§2a, §4.2,
+   §4.3, §7) and INVARIANTS D3b are updated.
+4. The §2 sources: Troy opens them.
+5. The §3 sizes: Troy looks for sources (the prompt is in the conversation of 2026-11-04).
+
+---
+
+## 6. Claude Code verification of Troy's new sources (2026-11-04)
+
+Troy supplied `docs/SOURCE_VERIFICATION_HANDOFF.md` (the six unchecked items) and
+`docs/REFERENCES_SIZING.md` (53 sizing rows), both written by his Claude chat. Claude Code
+re-checked every source that feeds a constant. **SZ#n** means row n of `REFERENCES_SIZING.md`.
+
+### 6.1 Checked: matches the handoff
+
+| Item | What Claude Code read | Result |
+|---|---|---|
+| R#13 UPS report | The PDF itself (`UPS_Report_2005.pdf`), with text extracted by stdlib zlib. Cover: "December, 2005", My Ton, Brian Fortenbury, Ecos Consulting / EPRI Solutions. Table ES1, page 1: double-conversion 81–93 % / 85–94 % / 86–95 % / 86–95 % at 25/50/75/100 % load. "AVERAGE OF ALL UNITS" 86/89/90/90 %, with the note "A straight average was used". | **Matches** |
+| R#20 80 PLUS Titanium, 230 V Internal Redundant | The operator page `clearesult.com/80plus/taxonomy/term/10`: 10 % "90.00", 20 % 94.00 %, 50 % 96.00 %, 100 % 91.00 %. | **Efficiencies match** |
+| DOE 10 CFR 431.196(a)(2) | The LII text: three-phase 15 kVA 97.89, 30 kVA 98.23, 45 kVA 98.40, 75 kVA 98.60, 112.5 kVA 98.74 %. "manufactured on or after January 1, 2016, but before April 23, 2029". **"All efficiency values are at 35 percent per-unit load"**, with linear interpolation between ratings. | **Matches.** This also resolves SZ#47's open question about the test load point (35 %). |
+| Dell R6715 curve (SZ#1) | The SPEC `-power.txt` details report. W at 100…10 %: 374, 349, 324, 303, 276, 251, 225, 198, 171, 142, then idle 72.8. **PF**: 0.991, 0.989, 0.987, 0.985, 0.983, 0.980, 0.977, 0.974, 0.970, 0.957, then idle 0.871. Measured at 208 V. | **Matches**, and the full PF curve is now recorded |
+| Arista 7050X3 datasheet (SZ#28) | The official `arista.com` PDF loads. Its "Typical/Max Power" row contains "124W / 301W" next to "170W / 325W". The column-to-model mapping comes from the reseller (SZ#29). | **Matches** (official PDF; the column mapping is confirmed only by the reseller) |
+| Air properties (SZ#38) | Engineering ToolBox: density "1.205 kg/m3 at 20 °C"; cp "1.006 kJ/kgK" at 0 °C and 1 bara. | **Matches** |
+
+### 6.2 Discrepancies found: Troy decides; nothing was changed in his files
+
+1. **80 PLUS Titanium power factor.** The handoff says Titanium is "PFC > .95 at 20%". On the
+   operator page that line belongs to **Platinum**. The Titanium entry reads "PFC .90 at 5%",
+   "PFC .90 at 10%", "PFC .96 at 20%", "PFC .96 at 50%", "PFC .96 at 100%". Since our PF comes from
+   the measured Dell curve, this matters only if the README cites 80 PLUS PF requirements.
+2. **The DOE table label.** SZ#47 calls the 2016 table "Table 2 to Paragraph (a)(1)". In the LII text
+   the 2016-to-2029 requirement is **paragraph (a)(2)**, and the printed table heading inside it
+   reads "Table 2 to Paragraph (a)(1)". Cite it as 10 CFR 431.196(a)(2), as the handoff does. The
+   values are the same.
+3. **ISO/IEC 30134-2 has a 2026 edition.** The handoff says a second edition (January 2026) replaced
+   the 2016 edition and its amendment (REFERENCES #32). iso.org returns 403 to Claude Code, so this
+   is **UNVERIFIED**. PUE is cited at M8; Troy confirms the edition in a browser before then.
+4. **The Dell benchmark ran at a 27.8 °C inlet**, just above the A1 recommended maximum (27 °C) but
+   inside A1 allowable (15–32 °C). Server fan power in the measured curve reflects that inlet. At
+   cooler inlets the fans likely draw less, so the model may slightly overstate IT power. This is a
+   **stated limit**, not something to correct.
+5. **ANSI C84.1-2020** is only partly verified. The handoff shows 480Y/277 V and 208Y/120 V in Table
+   1 of the **2006** edition, and the page in the 2020 edition is unresolved. `config.py` will cite it
+   with the handoff's suggested wording and mark the 2020 page UNVERIFIED.
+
+### 6.3 Not re-checked by Claude Code (cited only when a constant uses them)
+
+Vendor UPS datasheets (SZ#19–24; the Eaton PDF timed out), the battery trade sources (SZ#13–16), the
+APC rack PDU FAQ (SZ#25), the Upsite airflow posts (SZ#31–33), the DOE fan tip sheet (SZ#34), the LBNL
+2025 Update (SZ#42), and LBNL-5763E per-test percentages (the handoff marks them partly unresolved).
+Each one is opened before the constant that cites it goes into `config.py`.
+
+---
+
+## 7. New decisions for Troy (from the new sources)
+
+| # | Decision | Options | Claude Code's suggestion |
+|---|---|---|---|
+| M2-a | UPS efficiency curve | (1) R#13 historical range (pick the low, mid or high value); (2) a modern vendor datasheet near 30 kW (Eaton 93PS 20/40 kW, SZ#24, 400 V class); (3) ENERGY STAR 480 V Galaxy VM (SZ#21, US voltage, but 180 kVA) | **(2)** as the curve, with R#13 cited as the historical context and the 400 V proxy stated as a limit |
+| M2-b | UPS below 25 % load (idle is about 12.6 %) | Hold the 25 % value / find low-load data / a smaller UPS | Hold the 25 % value and state it as a limit. No source found has points below 25 %. |
+| M2-c | UPS input PF | A constant, or vs load (SZ#19, SZ#23: about 0.92–0.95 at 25 %, 0.99 at 50–100 %) | **vs load**, interpolated from the same datasheet as M2-a |
+| M2-d | Battery chemistry | VRLA (minimum about 50 % SoC, SZ#15) or Li-ion (minimum about 15 %, SZ#15) | Troy's choice. Both are sourced only from trade press. |
+| M2-e | Transformer size and loss model | kVA rating, plus how efficiency varies with load (DOE gives only the 35 % point) | **30 kVA** (the next listed rating above about 20.5 kVA peak), 98.23 % at 35 % load. A no-load plus load-loss split is an `# ASSUMPTION:` that reproduces exactly 98.23 % at 35 %. |
+| M2-f | ToR switch | Arista 7050SX3-48YC8: 124 W typical, constant (Barroso 2007: switches have about a 15 % dynamic range) | Use **124 W constant**. Switch PF is an `# ASSUMPTION:` (no source). |
+| M2-g | Rack PDU loss | APC metered PDU about 5 W fixed (SZ#25, vendor). I²R loss: no source. | **5 W fixed** per rack PDU (vendor), with I²R set to 0 and stated as a limit |
+
+### 7.1 Troy's answers (2026-11-04)
+
+- **Accepted as suggested:** M2-a, M2-b, M2-c, M2-e, M2-f, M2-g.
+- **M2-d (battery chemistry): Li-ion** (Troy, 2026-11-04). The subtype (NMC or LFP) is D8a.
+- **Rule:** a missing or unreachable source is written into `docs/LIMITATIONS.md` as a project
+  limitation. The value is never invented.
+
+---
+
+## 8. Battery and EKF sources: Claude Code verification (2026-11-04)
+
+Source file: `docs/REFERENCES_BATTERY_EKF.md` (Troy's research, unchanged). **BE#** refers to its
+sections.
+
+### 8.1 Checked
+
+| Item | What Claude Code found | Result |
+|---|---|---|
+| CALCE data page (BE §1) | The page loads. The INR18650-20R section has direct download links. Terms text: "Use of this data for publication purposes should include references to the CALCE article(s)…". **No licence** is stated. | Matches the file |
+| CALCE heading swap (BE findings) | The "Low Current OCV" text describes pulse relaxation "at every 10% SOC" (an incremental-type test). The "Incremental Current OCV" text describes a continuous C/20 discharge and charge with "Average voltage of charging and discharging" (a low-current-type test). | **Confirmed**: the headings and procedures are swapped |
+| CALCE 25 °C files | `SP1_25C_LC_OCV_11_5_2015.zip` 200, `SP3_25C_LC_OCV_11_16_2015.zip` 200, `SP3_25C_IC_OCV_12_2_2015.zip` 200, initial-capacity files 200. **`SP1_25C_IC_OCV_12_2_2015.zip` returns 404.** | **New finding**: one file is missing on the server |
+| CALCE A123 LFP file (BE §7) | `A123_OCV-10-20120629.zip` 200 | Downloads |
+| TI BQ76952 (BE §5) | Product page: coulomb counter "input offset error < 1 µV (typical)", cell voltage "< 10 mV (typical)". | Matches |
+| TI INA240 (BE §5) | Product page: input offset ±25 µV max, gain error 0.2 %, gain drift 2.5 ppm/°C. The offset **drift** shown is **0.05 µV/°C typical**. The file's "250 nV/°C maximum" is not on the product page (it may be in the datasheet). | Mostly matches; the max drift is UNVERIFIED |
+| Plett 2004 Part 1 PDF (BE §6) | The author-hosted PDF loads (200, application/pdf). Content not re-read; the EKF equations are Troy's file (D8c). | Loads |
+| SAE 2026 CE paper and Bayreuth record (BE §4) | Both pages load. | Loads |
+
+### 8.2 Not reachable by Claude Code: Troy to open in a browser, or record as a limitation
+
+- The Samsung INR18650-20R datasheet mirror (akkuparts24.de) returns 403 to scripts. This datasheet
+  is the source for 2.0 Ah, 3.6 V, 2.5–4.2 V, 22 A continuous and ≤18 mΩ at 1 kHz.
+- The Eaton Samsung Li-ion guide spec (.docx) timed out. It is the source for the 128S architecture
+  and 486 V nominal, 380 V end of discharge.
+
+### 8.3 Decisions for Troy
+
+| # | Decision | Options | Claude Code's suggestion |
+|---|---|---|---|
+| B-1 | OCV data file | CALCE 20R **low-current** (continuous C/20) at 25 °C, sample 1 or 3; or the **incremental** (rest-based) test, where only sample 3 downloads | Use the test whose recorded current trace shows rests, which is the true OCV. Decide after inspecting the files, as the handoff advises. |
+| B-2 | CALCE data in a public repo | (a) Commit the raw CALCE files; (b) commit only a **derived OCV table** (SoC to V), cited to CALCE; (c) commit a **download-and-derive script** only, with the data fetched at run time | **(c) plus (b)**: the script is the reproducible path, and the small derived table lets tests run without network access. Raw files are never committed, because no licence is stated. Recorded in LIMITATIONS either way. |
+| B-3 | Who writes the OCV extraction script | Troy (it is battery modelling, next to his EKF) or Claude Code (a data tool under `tools/`, with Troy reviewing the method) | Troy's choice |
+| B-4 | Synthetic pack | 128S (vendor architecture) × N parallel 20R cells, sized for 10 min | Size N in `docs/SIZING.md` from the derived equation. The pack is labelled **synthetic**, not an Eaton or Samsung product (BE §3). |

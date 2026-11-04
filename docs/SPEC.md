@@ -69,13 +69,13 @@ This is a block diagram of energy flow. The electrical single-line diagram is in
                                                               │ 3-phase 4-wire, lower voltage
                                                               ▼
                                                   ┌────────────────────────┐
-                                                  │ Rack PDUs (per-phase   │
-                                                  │ P, Q, S, I, neutral I) │
+                                                  │ Rack PDUs (per-branch  │
+                                                  │ P, Q, S; line I, N I)  │
                                                   └───┬────────┬────────┬──┘
-                                                   ph A–N   ph B–N   ph C–N
+                                                    A–B      B–C      C–A
                                                       │        │        │
                                                    racks    racks    racks
-                                              (single-phase, line-to-neutral)
+                                               (single-phase, line-to-line 208 V)
 ```
 
 **Topology facts the code must respect:**
@@ -129,9 +129,9 @@ reference. The web page (D23) will render the same diagram as SVG, with live val
  └─────┼─────────────────────────────────────────────────┘  │  (coast-down on outage)   │
        │                                                     └───────────────────────────┘
    ┌───┴──────────────┬──────────────────┐
-   A–N 120 V          B–N 120 V          C–N 120 V      (M: per-phase P, Q, S, I; neutral I)
-   │                  │                  │
- RPDU-A1 → RACK-A1   RPDU-B1 → RACK-B1   RPDU-C1 → RACK-C1   ...   (rack PDU strips, M)
+   A–B 208 V          B–C 208 V          C–A 208 V   (M: per-branch P, Q, S; line currents; neutral I)
+   │ 2-pole           │ 2-pole           │ 2-pole
+ RPDU-AB1 → RACK-AB1  RPDU-BC1 → RACK-BC1  RPDU-CA1 → RACK-CA1   ...   (rack PDU strips, M)
 ```
 
 **Rules for the SLD**
@@ -208,7 +208,8 @@ the smallest detail"), but every curve traces to a published measurement or is t
 - Constant power and PF. Values come from a cited datasheet, or are an `# ASSUMPTION:`.
 
 **Rack (`assets/rack.py`)**
-- It has: `name` (an SLD tag, e.g. `RACK-A1`), `phase ∈ {A, B, C}`,
+- It has: `name` (an SLD tag, e.g. `RACK-AB1`), `branch ∈ {AB, BC, CA}` (the phase pair it is
+  connected across, D19),
   `tier ∈ {CRITICAL, NON_CRITICAL, AUXILIARY}` (D3a), a list of `(ServerModel, count)`, one switch,
   and a utilisation profile `u(t_s) ∈ [0, 1]` injected at construction.
   - The profile is synthetic, or a scaled public trace (R#22–R#25). Scaling a fleet trace down to
@@ -237,12 +238,22 @@ The PDU has two stages, so the 3-phase step-down is visible in the output.
   in every record.
 
 **Stage 2: rack PDUs (secondary side).**
-- Racks are **single-phase, line-to-neutral** (D19). Each rack is on phase A, B or C.
-- Per phase k: `P_k = Σ P_served(racks on k)`, `Q_k` likewise, `S_k = √(P_k² + Q_k²)` and
-  `I_k = S_k / V_LN_SECONDARY`.
-- Neutral current: the phasor sum of the three phase currents, each at its own angle from P and Q.
-- Current imbalance: `max_k |I_k − I_avg| / I_avg`. The definition needs a source, or it will be
-  an `# ASSUMPTION:`. PDU phase balancing has no authoritative source (R#9).
+- Racks are **single-phase, line-to-line at *V_LL_SECONDARY*** (proposed 208 V; D19, amended
+  2026-11-04). Each rack is connected across one branch: AB, BC or CA. This matches the measured
+  test voltage of the chosen server (SPECpower result 20250729-01531, 208 V).
+- Per branch b ∈ {AB, BC, CA}: `P_b = Σ P_served(racks on b)`, `Q_b` likewise,
+  `S_b = √(P_b² + Q_b²)`, and the branch current `I_b = S_b / V_LL_SECONDARY`, at angle
+  `∠V_b − atan2(Q_b, P_b)`.
+- **Line currents** come from the branch currents by the phasor relation (Kirchhoff's current law
+  at each line):
+  `I_A = I_AB − I_CA`, `I_B = I_BC − I_AB`, `I_C = I_CA − I_BC`.
+  With balanced branches, each line current is √3 times the branch current. Unbalanced branches
+  give unequal line currents. These line currents are what the transformer secondary carries.
+- **Neutral current:** with only line-to-line loads, no current flows in the neutral, so
+  `i_neutral_a = 0`. It is still reported, and it becomes non-zero only if a line-to-neutral load is
+  added later. A test checks that it is exactly 0 in v1 (INVARIANTS D3b).
+- Current imbalance: `max_k |I_k − I_avg| / I_avg` over the line currents. The definition needs a
+  source, or it will be an `# ASSUMPTION:`. PDU phase balancing has no authoritative source (R#9).
 - Rack PDU loss: *RACK_PDU_EFFICIENCY* (UNSOURCED, an `# ASSUMPTION:` unless a source is found).
 
 ### 4.4 UPS (`assets/ups.py`)
@@ -346,7 +357,7 @@ raises an error; it is never skipped silently).
 | Grid | `grid_available`, `p_grid_w`, `q_grid_var`, `s_grid_va` |
 | UPS | `p_ups_in_w`, `p_ups_out_w`, `p_ups_loss_w`, `p_batt_charge_w`, `p_batt_discharge_w`, `batt_energy_wh`, `batt_soc_frac` |
 | Transformer | `p_xfmr_loss_w`; primary line currents `i_pri_X_a` for X ∈ {a, b, c} |
-| Rack PDUs | `p_pdu_loss_w`; per phase X ∈ {a, b, c}: `p_ph_X_w`, `q_ph_X_var`, `s_ph_X_va`, `i_ph_X_a`; `i_neutral_a`; `i_imbalance_frac` |
+| Rack PDUs | `p_pdu_loss_w`; per branch X ∈ {ab, bc, ca}: `p_br_X_w`, `q_br_X_var`, `s_br_X_va`, `i_br_X_a`; secondary line currents `i_line_Y_a` for Y ∈ {a, b, c}; `i_neutral_a`; `i_imbalance_frac` |
 | Racks | per rack R (SLD tag): `rack:R:u_frac`, `rack:R:p_demand_w`, `rack:R:p_served_w`, `rack:R:q_served_var`, `rack:R:p_psu_loss_w`, `rack:R:p_nameplate_w`, `rack:R:shed`, `rack:R:cap_w` |
 | Totals | `p_it_demand_w`, `p_it_served_w`, `p_shed_w`, `p_unserved_w` |
 | Cooling | `cooling_setpoint_c`, `q_removed_w`, `p_cooling_w` |
@@ -416,7 +427,7 @@ This follows ARCHITECTURE_EXTRACT §8. The runner is the **only** module that re
 
 | Q | Question | Answer | Decision |
 |---|---|---|---|
-| Q1 | Distribution voltage and rack connection | Single-phase racks, line-to-neutral, with neutral current reported. The 3-phase step-down is shown with a Δ–Y transformer stage (§4.3). Voltages are confirmed at M2. | **D19 ACCEPTED** |
+| Q1 | Distribution voltage and rack connection | **Amended 2026-11-04:** single-phase racks, **line-to-line at 208 V** (option C in the M2 worksheet), so the rack voltage matches the measured server test voltage. Line currents come from the branch currents by phasor relation. Neutral current is reported and is 0 in v1. The Δ–Y step-down stays. | **D19 ACCEPTED, amended** |
 | Q2 | Is the cooling unit on the UPS? | No, it is on the utility path. On an outage, heat removal decays gradually rather than stopping instantly (§4.6). | **D20 ACCEPTED** (with coast-down) |
 | Q3 | Which losses become room heat? | PDU and transformer losses: yes (in the room). UPS losses: no (separate electrical room). | **D21 ACCEPTED** |
 | Q4 | Rack reactive power sign | Lagging (Q > 0) as an `# ASSUMPTION:`. R#19 gives PF magnitude only. | Folded into M2 |

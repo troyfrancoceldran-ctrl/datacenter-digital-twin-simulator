@@ -20,6 +20,8 @@ Taken from `CLAUDE.md`. That file wins if the two ever disagree.
   pushes.
 - **Numbers:** every constant either cites a source or is tagged `# ASSUMPTION:`. No tuning toward
   an expected result. Surprising results are reported and work stops.
+- **Missing or unreachable sources** are written into `docs/LIMITATIONS.md` as project
+  limitations, never filled with an invented value (Troy, 2026-11-04).
 - **Done means:**
   - tests pass;
   - the README states assumptions and limits;
@@ -39,7 +41,7 @@ Taken from `CLAUDE.md`. That file wins if the two ever disagree.
 | D5a | AC model depth for v1 | Proposed: per-phase P and Q. Each rack is assigned to a phase, with a power factor per load. Outputs are line currents, phase imbalance and S. The UPS battery side is DC. Harmonics, transients and voltage dynamics are out of scope and stated as limits. | **ACCEPTED 2026-11-04**. Per-phase was chosen over balanced-only because rack-to-phase balancing is a real PDU concern. |
 | D6 | Runner overrun policy | Never skip a physics tick; catch up and report the lag. | OPEN |
 | D7 | Paced-runner output | stdout summary plus a CSV/JSONL file. A live stream comes later and would be a new dependency. | OPEN |
-| D8 | SoC estimator (EKF) in scope? | No. | OPEN |
+| D8 | SoC estimator (EKF) in scope? | Yes (Troy, 2026-11-04). A one-state EKF for the Li-ion UPS battery, re-derived from the lunar design (`estimator/include/ekf.hpp`: coulomb-count predict, OCV-voltage correct). The shedding controller acts on the **estimated** SoC. | **ACCEPTED 2026-11-04**. D8a: **NMC**. D8b: **pure Python**, standard library only, re-derived from the lunar `ekf.hpp`, with a header naming that file. D8c: **Troy writes it** (proposed path `estimation/ekf.py`; Troy adds it to the CLAUDE.md list himself; Claude Code writes only the spec header, stub and tests). D8d: sources being searched by Troy (Claude chat and Perplexity). |
 | D9 | Which lunar files may be copied (not just re-derived)? | Decide per file at each milestone. | OPEN |
 | D10 | Dependencies | stdlib plus `pytest` only. matplotlib is asked about at M8. | Superseded by D13 |
 | D11 | Repo setup | `git init` here, with `Jarvis/` and `first_prompt_*.md` in `.gitignore` so the lunar copy is never committed. | **DONE 2026-11-04**: `git init` run, `.gitignore` verified (`git check-ignore -v Jarvis` → `.gitignore:2:Jarvis/`) |
@@ -50,7 +52,7 @@ Taken from `CLAUDE.md`. That file wins if the two ever disagree.
 | D16 | References | Troy searches for the references himself and shares the ones needed. Claude Code opens each shared link and checks it before it is cited in the README, `docs/REFERENCES.md` or `config.py`. | **LIST RECEIVED 2026-11-04** as `docs/REFERENCES.md` (Troy's file, unchanged). Link check done; content is checked per constant at M2. |
 | D17 | Grid region | US/Canada 60 Hz. ANSI/NEMA C84.1 (REFERENCES #6) covers the US. Canadian voltages need CSA C235, which is not in the list yet (UNVERIFIED). | **ACCEPTED 2026-11-04**. v1 cites C84.1; Canada is added only once a CSA C235 source is shared. |
 | D18 | The term "digital twin" | Keep the project name. The README adds one sentence saying it is a simulation with no physical counterpart or live data, citing the definitions (REFERENCES #43, #45). | **ACCEPTED 2026-11-04**. The sentence is written at M9. |
-| D19 | Rack connection and voltages | Single-phase racks, line-to-neutral. The 3-phase step-down is shown with a Δ–Y transformer stage in the floor PDU (proposed 480 V → 208Y/120 V, to be confirmed against ANSI C84.1 at M2). Neutral current is reported. | **ACCEPTED 2026-11-04** (SPEC §4.3) |
+| D19 | Rack connection and voltages | Single-phase racks, **line-to-line at 208 V** (branches AB, BC, CA). Δ–Y step-down in the floor PDU (proposed 480 V → 208Y/120 V, to be confirmed against ANSI C84.1 at M2). Line currents come from the branch currents by phasor relation. Neutral current is reported and is 0 in v1. | **ACCEPTED 2026-11-04, amended the same day** from line-to-neutral to line-to-line (M2 worksheet option C), so the rack voltage matches the chosen server's 208 V test voltage (SPEC §4.3). |
 | D20 | Cooling during an outage | The cooling unit is on the utility (non-UPS) path. On power loss its draw stops, and heat removal decays as exp(−t/τ) (fan coast-down and residual coil cold). τ is an `# ASSUMPTION:` unless sourced, and is never tuned. | **ACCEPTED 2026-11-04** (SPEC §4.6) |
 | D21 | Losses that heat the room | Transformer and rack PDU losses: yes. UPS losses: no (separate electrical room). | **ACCEPTED 2026-11-04** |
 | D22 | What the cooling controller sets | The CRAH supply-air setpoint, with rack inlet kept in the ASHRAE recommended envelope (REFERENCES #26). | **ACCEPTED 2026-11-04** |
@@ -106,6 +108,11 @@ files, so Claude Code can build them while Troy works on M5–M7.
       **Troy** implements `ups_dispatch.py`; needs D2)
       - Adds a scripted grid-outage scenario.
 
+- [ ] **M5b: SoC estimator (EKF)** (Claude Code writes the spec, stub and tests; **Troy** writes `estimation/ekf.py`; after M5; needs D8d)
+      - A one-state EKF fed by a modelled battery instrument (current noise and fixed bias, voltage
+        noise) and seeded per SPEC §9. The shedding controller acts on the estimated SoC.
+      - Measured against true SoC across several seeds, with raw output under `results/`.
+
 - [ ] **M6: Thermal model** (Claude writes the `model/thermal.py` spec, stub and tests; **Troy**
       implements it; needs D12)
       - The thermal update is wired in after dispatch.
@@ -123,6 +130,8 @@ files, so Claude Code can build them while Troy works on M5–M7.
 - [ ] **M9: README and release check** (Claude drafts; **Troy** writes the AI-use disclosure and
       the who-wrote-what section in his own wording)
       - Covers assumptions, limits, and a one-command reproduction of every number.
+      - Includes the room sizing procedure (summary of `docs/SIZING.md`: sourced inputs, derived
+        loads, the six declared free choices and their reasons).
       - Every number is re-run to confirm it reproduces before publishing.
       - **Troy pushes.**
 
@@ -179,3 +188,19 @@ files, so Claude Code can build them while Troy works on M5–M7.
 - 2026-11-04: M1 approved by Troy, with two additions: a single-line diagram (SPEC §2a, with
   device tags used in code and records) and hardware-level rack models (SPEC §4.2: server power
   curves from a published SPECpower result, 80 PLUS PSU split for reporting only, a ToR switch).
+- 2026-11-04: M2 started (`feat/config`, `docs/M2_CONFIG_WORKSHEET.md`). Troy chose: ASHRAE class
+  A1 limits; the Dell PowerEdge R6715 (SPECpower 20250729-01531) as the server type; racks
+  line-to-line at 208 V (D19 amended). Troy will open the unchecked sources and look for sizing
+  sources.
+- 2026-11-04: Troy accepted the sizing approach (derive from the chosen hardware, with six declared
+  free choices). Draft in `docs/SIZING.md`; values stay SUGGESTION until sources arrive. Found a
+  gap: at idle the UPS runs at about 12.6 % load, below R#13's lowest efficiency point (25 %).
+  Troy decides how to handle it. The README will include the sizing procedure (M9).
+- 2026-11-04: Troy supplied `docs/SOURCE_VERIFICATION_HANDOFF.md` and `docs/REFERENCES_SIZING.md`.
+  Claude Code re-checked the sources that feed constants (worksheet §6). It found 5 discrepancies,
+  including that the handoff's 80 PLUS Titanium PF wording is the Platinum line. Troy accepted
+  M2-a/b/c/e/f/g. M2-d (battery chemistry) is open. `docs/LIMITATIONS.md` started.
+- 2026-11-04: M2-d: battery chemistry is Li-ion. D8 changed to in scope: EKF from the lunar design.
+  Finding: the lunar OCV polynomial (`config.py` OCV_POLY_NMC) has no cited source, so it cannot be
+  copied as a sourced constant. The lunar notes also say an LFP polynomial fit folds back
+  (non-monotonic OCV).
