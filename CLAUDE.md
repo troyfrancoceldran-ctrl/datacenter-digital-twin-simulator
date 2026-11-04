@@ -57,3 +57,10 @@ in the README can be reproduced with one command.
 - When Troy says a file is done, Claude Code runs the tests and reports results; it never
   "fixes" Troy's code. It points at the failing line and explains why; Troy edits.
 - The README records who wrote what, in Troy's wording.
+
+## additional file formatting
+- during pushing to Github, readme, and other similar files like results should prioritize readability
+- sentences in bullet points, no long essays
+- prioritize showing figures and plots for results
+- readability should be friendly for people not expert in this field.
+- essentially just avoid long essays
