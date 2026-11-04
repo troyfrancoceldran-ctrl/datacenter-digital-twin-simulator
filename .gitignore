@@ -1,0 +1,12 @@
+# Reference copy of the lunar sim: read-only, never committed
+Jarvis/
+
+# Local working notes
+first_prompt_architecture_extraction.md
+
+# Python / OS noise
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.DS_Store
