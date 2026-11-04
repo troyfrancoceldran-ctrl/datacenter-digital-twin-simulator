@@ -315,3 +315,219 @@ The C/25 four-hour rest endpoints, charge branch against discharge branch, at th
   `tools/extract_ocv_fernando.py`; SciPy is tools-only (ADR 0003).
 - **B-5: option (b).** The simulated battery follows the charge or discharge branch, and the EKF uses
   one curve (SPEC §4.4).
+
+---
+
+## 10. `config.py` first version (2026-11-04)
+
+`config.py` holds only values that are decided **and** whose source Claude Code checked. Each one
+carries a `SOURCE:`, `ASSUMPTION:` or `DERIVED:` tag, and `tests/test_config_provenance.py` fails if a
+tag is missing or an assumption is not listed in the README.
+
+### 10.1 Sources checked today for this step
+
+- **LG MJ1 datasheet** (PDF opened): 3500 mAh nominal, 3400 mAh minimum, 3.635 V, 4.2 V charge,
+  2.5 V cutoff, max charge 1.0C (3400 mA), "Max. Discharge Current 10A". Matches the reference.
+- **APC FAQ FA156173** (SZ#25): metered rack PDU "approx. 5 watts"; the FAQ says this excludes
+  resistive losses. Matches.
+- **Tech Briefs** (SZ#15): "A Li-ion battery can be discharged down to 15 percent of its total
+  capacity." Matches.
+- **Eaton 93PS 8–40 kW datasheet** (SZ#24): **could not be opened**. The server timed out on both
+  curl and the web fetcher, as in the earlier session. UPS curves stay out of `config.py`.
+
+### 10.2 Still open (not in `config.py`)
+
+| # | Value | What is needed |
+|---|---|---|
+| C-1 | UPS efficiency at 25/50/75/100 % | **DONE 2026-11-04.** 30 kW column: 95.0 / 96.0 / 96.0 / 95.8 % at 25 / 50 / 75 / 100 %. Cross-checked against the datasheet's heat-dissipation row (§10.5). In `config.py`. |
+| C-2 | UPS input PF vs load | **DONE 2026-11-04.** Troy read §5.2.2 d in a browser; Claude Code then read the PDF Troy downloaded. It has a 30 kW row: 1.00 at 100/75/50/25 % load. In `config.py`. |
+| C-3 | Switch PF | No source. Needs an assumed value. |
+| C-4 | Transformer no-load vs load loss split | Assumed split that reproduces 98.23 % at 35 % load (M2-e). Needs the split fraction. |
+| C-5 | Battery series count `N_S` | **DONE 2026-11-04 (option a).** 128S. Nominal 465 V and full charge 538 V both inside the Galaxy VS 384–576 V DC range (brochure p. 12, checked by Claude Code). `N_P` is derived by power once R0 is set. |
+| C-6 | Cell resistance `R0_cell` | No DC source; the datasheet gives only ≤40 mΩ AC at 1 kHz. Needs an assumed value. |
+| C-7 | Battery efficiencies | **DONE 2026-11-04.** Coulombic: 0.999 on charge, 1.0 on discharge (Plett convention). Energy loss from R0. SPEC §4.4 amended. |
+| C-8 | CRAH design ΔT, fan power, coast-down τ, restart delay | No sources (SZ#37). Airflow follows from capacity and ΔT with the sourced air properties. |
+| C-9 | Shed and restore SoC thresholds, dwell time | No source (SZ#46). |
+| C-10 | Utilisation profile | Synthetic shape, or a scaled public trace (R#22–R#25). |
+
+### 10.3 New finding
+
+With 1+1 PSUs sharing load, each PSU runs at 72.8 / 2 / 800 = **4.6 %** of its rating at active
+idle. That is below the lowest 80 PLUS point (10 %). This affects only the reporting-only PSU loss
+split. It needs a rule like M2-b (hold the 10 % value), stated as a limit.
+
+### 10.4 Troy's reading of the Eaton 93PS rev014 PF table (2026-11-04)
+
+Input power factor, double conversion, §5.2.2 d, at 100 / 75 / 50 / 25 % load, as Troy pasted it:
+
+| Rating | 100 % | 75 % | 50 % | 25 % |
+|---|---|---|---|---|
+| 8 kW | 1.00 | 0.99 | 0.99 | 0.95 |
+| 10 kW | 1.00 | 1.00 | 0.99 | 0.97 |
+| 15 kW | 1.00 | 1.00 | 1.00 | 0.99 |
+| 20 kW | 1.00 | 1.00 | 0.99 | 0.98 |
+| 30 kW | 1.00 | 1.00 | 1.00 | 1.00 |
+| 40 kW | 1.00 | 1.00 | 1.00 | 1.00 |
+
+**Findings (reported, nothing changed to fit):**
+- **The 30 kW PF is flat at 1.00.** M2-c expected PF to fall at light load (about 0.92–0.95 at
+  25 %, SZ findings item 6). That holds for the small units, not for the 30 kW row. With 1.00 the
+  rectifier draws no reactive power from the grid in the model.
+- **rev014 differs from rev001.** SZ#19 (8–10 kW, rev001) lists 0.99 / 0.99 / 0.98 / 0.92 for
+  8 kW; rev014 lists 1.00 / 0.99 / 0.99 / 0.95. The newer revision is used.
+- **A 30 kW row exists here**, so the efficiency table probably has one too. SZ#24 quoted only the
+  20 and 40 kW efficiencies. C-1 waits for that row.
+
+### 10.5 Claude Code's reading of the Eaton 93PS PDF (2026-11-04)
+
+Troy downloaded the PDF and shared it; Claude Code read all 6 pages. The PDF is vendor copyright
+and is not committed.
+
+- **Revision:** the file name says rev014, but every page footer reads "Rev 016, Updated:
+  10.5.2019". `config.py` cites both.
+- **Efficiency, double conversion, 30 kW column** (marked "15 kW power module"): 95.8 / 96.0 /
+  96.0 / 95.0 % at 100 / 75 / 50 / 25 % load. SZ#24 quoted only the 20 and 40 kW columns.
+- **Cross-check:** loss = P_out × (1/η − 1) gives 395 / 625 / 938 / 1315 W. The datasheet's
+  heat-dissipation row is 395 / 629 / 945 / 1320 W. They agree within 0.8 %, so the transcription
+  is right. A test repeats this check.
+- **PF table** matches Troy's paste (§10.4).
+- **Load PF:** rated 1.0, permitted 0.8 lagging to 0.8 leading. The Dell server PF (0.871–0.991)
+  is inside that range.
+- **New finding, battery voltage (affects C-5):** this UPS's battery section is for **12 V VRLA**
+  blocks: 384 V internal, **336–480 V** external. With MJ1 cells (3.635 V nominal, 4.2 V max):
+  - 128S: 465 V nominal (inside), 538 V at full charge (above 480 V);
+  - 140S: 509 V nominal (above 480 V), 588 V at full charge;
+  - the largest count with nominal voltage inside 480 V is 132S (479.8 V).
+  The Li-ion pack is synthetic in any case, and the Galaxy VS range (384–576 V nominal) is a
+  different UPS. Troy decides which battery-voltage range the model should respect.
+- **Charger limit (relevant to the battery charge limit, SZ#18):** with 2 × 15 kW power modules,
+  default 10 A, configurable 2–36 A at load ≤ 80 % and 2–20 A above 80 %. This is a VRLA charger
+  setting; whether it applies to the synthetic Li-ion pack is Troy's choice.
+
+### 10.6 Troy's answers (2026-11-04)
+
+- **C-5: option (a).** 128S, checked against the Galaxy VS nominal battery range (384–576 V DC,
+  480 V column, p. 12, read by Claude Code). The pack does not fit the Eaton 93PS VRLA range
+  (336–480 V) when charged; that UPS supplies only the efficiency and PF curves.
+- **C-7: approved.** Coulombic efficiencies 0.999 / 1.0. SPEC §4.4 renamed `ETA_CHG`/`ETA_DIS`.
+- **Seen in the same brochure** (for the open battery charge limit): Galaxy VS charging power is
+  "80 %" of output power at 0–40 % load and "20 %" at 100 % load. Not used yet.
+
+---
+
+## 11. Suggested values for the open items: DRAFT, awaiting Troy (2026-11-04)
+
+**Status: SUGGESTION.** Claude Code's drafts, written before any simulation run, so nothing here is
+tuned to a result. Nothing goes into `config.py` until Troy approves it. Every value without a
+source becomes an `# ASSUMPTION:` in `config.py`, the README and `docs/LIMITATIONS.md`.
+
+### 11.1 Suggestions
+
+| # | Item | Suggested value | Why | Source status |
+|---|---|---|---|---|
+| C-3 | Switch PF | **0.95** | The Arista mirror lists a 500 W PSU (PWR-501AC-R); 124 W is about 25 % of it. 80 PLUS Platinum requires PFC ≥ 0.95 at its test point (R#20). The switch is 124 W of a ~3.9 kW rack, so the effect is small. | ASSUMPTION. The switch PSU's 80 PLUS level is not verified. |
+| C-4 | Transformer loss split | **No-load 94.6 W, load loss 772.2 W at rated load** | Equal no-load and load loss at the DOE 35 % point, so the DOE point is the efficiency peak. It is the neutral choice: it reproduces 98.23 % exactly and adds no other number. | ASSUMPTION. Also assumes the DOE efficiency is at unity PF (10 CFR 431.193, not checked). |
+| C-6 | Cell resistance `R0_cell` | **40 mΩ** | The only number the MJ1 datasheet gives (≤ 40 mΩ AC at 1 kHz). DC resistance is usually higher, so the voltage drop is likely understated. M5 reports a sensitivity run at 2 × R0. | ASSUMPTION (datasheet AC bound used as DC). |
+| C-11 *(new)* | UPS rectifier / inverter efficiency split | **η_rect = η_inv = √η** | SPEC step 4 needs the inverter share of η for battery power. No datasheet splits it. An equal split adds no number. | ASSUMPTION. |
+| C-12 *(new)* | Battery charge limit | **The lower of:** the Galaxy VS rule (80 % of rated output at 0–40 % load, 20 % at 100 %, linear between) and the cell 1C limit (3.4 A per cell) | Both are sourced. With 6 strings the cell limit (about 11.0 kW at 4.2 V) is lower than the Galaxy VS rule below about 77 % load. | Galaxy VS p. 12 (checked). "% of output power" is read as % of **rated** output: UNVERIFIED wording. |
+| C-8a | CRAH design ΔT (return − supply) | **11.1 K (20 °F)** | "Traditional cooling units are designed around about a 20 °F air-side ΔT" (SZ#33); also SZ#32. Airflow then follows: 25.8 kW ÷ (ρ · cp · 11.1 K) = **1.92 m³/s (about 4,060 CFM)**. | Trade sources (SZ#32, SZ#33), not re-checked by Claude Code yet. |
+| C-8b | CRAH fan power | **Troy finds one vendor CRAH datasheet near 25–30 kW** (fan kW at rated airflow), then scale by the fan affinity law (SZ#34). Fallback: an ASSUMPTION. | No source in the reference files. Fan power drives simulated PUE, so it should come from a datasheet if possible. | Open. |
+| C-8c | Coast-down τ | **Read Erden (2013) Ch. 3, Experiment 3 (p. 51)** for a measured CRAH transient (SZ#36, free PDF). Fallback: **60 s**, with runs at 30 / 60 / 120 s all reported. | The only candidate source found. Reporting three values prevents picking the one that looks best. | Open. |
+| C-8d | CRAH restart delay | **0 s** | In both v1 runs the grid stays out until the end, so restart never happens. Stated as a limit. | ASSUMPTION, with no effect on v1 results. |
+| C-9a | Shed thresholds (on **estimated** SoC, D8) | **AUXILIARY shed below 60 %; NON_CRITICAL capped below 45 %, shed below 30 %** | The thresholds are spread over the usable window (100 % down to the 15 % floor), so each tier acts during the outage run. A demonstration choice, not an optimum. | ASSUMPTION. No source (SZ#46). |
+| C-9b | Restore | **When the grid is back and SoC is 10 points above the shed threshold** | Hysteresis stops on/off chatter (SPEC §6). | ASSUMPTION. |
+| C-9c | Dwell time | **30 s** | Given in seconds, so the result is the same at any `dt_s` (SPEC §6). | ASSUMPTION. |
+| C-9d | Cap level for NON_CRITICAL | **251 W per server**, the measured power at 50 % load | Taken from the measured curve, so the cap adds no invented number. | SOURCE for the value (R#19); choosing 50 % is an ASSUMPTION. |
+| C-10 | Utilisation profile | **Smooth daily curve, 10 % at 02:00 to 50 % at 14:00, same for all racks, no noise in v1** | Barroso & Hölzle: servers spend most time at 10–50 % utilisation (SZ#41, Fig. 1). The shape and times are assumptions. | Bounds sourced (SZ#41); shape is an ASSUMPTION. |
+| PSU | PSU efficiency below 10 % load | **Hold the 10 % value (90 %)** | Same rule as M2-b. Idle is 4.6 % of rating per PSU; it affects only the reported PSU loss split. | ASSUMPTION, stated as a limit. |
+
+### 11.2 Arithmetic behind the suggestions
+
+From `config.py` values, assuming PF ≈ 1 for transformer loading. Recomputed in code at M3/M5.
+
+| Quantity | Peak | Idle |
+|---|---|---|
+| IT servers | 19,448 W | 3,785.6 W |
+| + 6 switches + 6 rack PDUs | 744 W + 30 W | 744 W + 30 W |
+| Transformer load / loss (C-4) | 67.4 % / 445.5 W | 15.2 % / 112.4 W |
+| UPS output (load fraction) | 20,667.5 W (68.9 %) | 4,672.0 W (15.6 %) |
+| Battery DC at peak (η = 96.0 %, η_inv = √η = 0.980) | about 21,094 W | |
+| CRAH capacity, 1.25 × peak heat | 25,834 W | |
+
+### 11.3 Findings from the arithmetic (reported, not adjusted)
+
+- **Pack size by power (B-4):** at the 15 % SoC floor the MJ1 rest voltage is 3.316 V. At 10 A and
+  R0 = 40 mΩ the terminal voltage is 2.916 V, so N_P ≥ 21,094 / (128 × 10 × 2.916) = 5.65 → **6
+  parallel strings (128S6P)**.
+- **The power-sized pack lasts much longer than 10 min.** 128S6P stores 9.77 kWh nominal, and
+  8.31 kWh above the 15 % floor. At peak that is roughly **24 min**, not 10. The cell's current
+  limit, not the ride-through target, sets the size. `RIDE_THROUGH_S` therefore becomes a minimum
+  that the pack must meet, and the real runtime is reported as a result. The 2 h outage still
+  outlasts it.
+- **The idle UPS load is 15.6 %** once switches, PDUs and transformer loss are included (SIZING
+  said 12.6 % for servers only). It is still below the 25 % datasheet point (M2-b).
+
+### 11.4 Claude Code's source search (2026-11-04), after Troy said "you may"
+
+| Item | What Claude Code found and read | Effect on §11.1 |
+|---|---|---|
+| C-8b CRAH fan power | **Trane, "Precision Cooling, Chilled Water Perimeter Mounted", AH-SLB024-EN, 04/24/2020** (vendor PDF on trane.com, read p. 2). Model TR-COS-060-CW-( )-EC: net sensible **25.1 kW** (85.5 MBH) at 85 °F DB / 65.9 °F WB return, 45 °F EWT, high flow (10 °F ΔTw), "Includes motor heat @ rated ft3/min & esp"; **2700 ft³/min** at 0.5 inH2O esp; backward-curved EC blower, **nominal motor power 3.6 hp**. Model 096-CW: 39.6 kW, 4800 ft³/min, 4.1 hp. | New suggestion below. |
+| C-8a CRAH ΔT | From the same Trane row: 2700 ft³/min = 1.274 m³/s, so 25.1 kW implies an air ΔT of **16.25 K** at rated conditions. The trade rule (SZ#33) was 20 °F = 11.1 K. | Replace the trade ΔT with the datasheet's airflow. |
+| C-8c coast-down τ | Erden (2013) PDF: core.ac.uk and surface.syr.edu both return **403** to Claude Code. A related ITU paper covers **chilled-water interruption**, not fan power loss, so it fits D20 only partly. | Troy downloads the PDF (as with Eaton). Until then, fallback stays. |
+| C-4 transformer test PF | **10 CFR 431 Subpart K, Appendix A §5** (Cornell LII text, read): η = 100 · P_os / (P_os + P_ts), with P_os = P_or · L, where P_or is "the rated transformer apparent power (name plate)". Efficiency is computed on **apparent** power, so kVA is treated as W, which is the same as unity PF. Also §2.2: load loss referenced to 75 °C for dry-type. | Confirms the §11.2 arithmetic (189.2 W loss at 35 %). |
+| C-3 switch PF | Only **reseller** pages (e.g. CDW) say the 7050X3 PSUs (PWR-511-AC) are 80 PLUS Platinum. No Arista document found. The earlier PWR-501AC-R lead is tied to a different switch (7050CX3-32S). | 0.95 stays an ASSUMPTION; the reseller claim is noted as secondary support only. |
+
+**New suggestion for the CRAH (replaces C-8a, C-8b and the 1.25 margin):**
+- Model the CRAH on **Trane TR-COS-060-CW-EC**: 25.1 kW sensible, 1.274 m³/s rated airflow, fan
+  motor 3.6 hp (2,685 W).
+- The room's peak heat (20,667 W, §11.2) is 82 % of 25.1 kW, a margin of **1.21**. This **replaces
+  the assumed 1.25 margin** with a real catalogue size, so one assumption goes away.
+  The 096 model (39.6 kW) would give a margin of 1.92, much more oversized.
+- Fan power at other airflows follows the affinity law, power ∝ flow³ (SZ#34).
+- **Limits to state:** "nominal motor power" is a motor rating, not measured input power at the
+  rated point, so fan power is likely **overstated** (simulated PUE slightly pessimistic). The
+  capacity is at an 85 °F (29.4 °C) return-air rating point; other return temperatures differ. No
+  supply voltage is printed in this brochure. Vendor document, not committed.
+
+### 11.5 Erden (2013) read in full (2026-11-04)
+
+Erden, H. S. (2013), *Experimental and Analytical Investigation of the Transient Thermal Response
+of Air Cooled Data Centers*, PhD dissertation, Syracuse University (SZ#36). Troy downloaded the
+PDF; Claude Code read all pages. © Erden 2013, All Rights Reserved: values are cited, the PDF is not
+committed.
+
+**What it measures (lab room 44.6 m², two 100 kW CRAHs, 12 simulated servers):**
+
+| Event | Result | Page | Fits our D20 case? |
+|---|---|---|---|
+| Chilled water cut, **fans still running** | CRAH coil time constant about **70 s** (bulk metal plus trapped water) | p. 48 | **No.** Our CRAH loses power, so its fans stop and no air crosses the coil. |
+| Chilled water restored | about 15 s (Shields 2009: 20 s) | p. 48, p. 6 | No |
+| CRAH switch-over (one off, one on) | Room airflow recovers in **about 30 s** (fan ramp up/down); chilled-water valve responds after about 85 s | p. 59 | **Partly.** It is the only measured fan spin timescale. |
+| CRAH fan failure (no airflow), 34.5 kW | Server inlet rises **8 °C in about 90 s**; his model treats the airflow loss as immediate | p. 63, App. E | Same kind of event (no cooling airflow). A cross-check for later, **not a target to tune to**. |
+| Room air time constant | about 40–45 s | p. 54 | Thermal model context (D12, Troy) |
+| Simulated server | time constant 12–15 min, thermal capacitance about 95 kJ/K; IBM BladeCenter about 5 min | pp. 75–77, p. 31 | Thermal model context (D12). Lab hardware, not the R6715. |
+
+**Findings (reported, nothing adjusted):**
+- **No source gives a CRAH heat-removal decay after power loss.** The 70 s value is for a
+  different event (fans running). Using it would misapply the source.
+- **The 60 s fallback in §11.1 has no support** and should be dropped.
+- Physically, when the fans stop, airflow and coil heat transfer stop together, so the decay is set
+  by fan spin-down. Erden's only fan timescale is the about 30 s flow change at a switch-over, and
+  his own model uses an immediate loss.
+- Khankari (2010), cited on p. 13: with CRAHs not on UPS, more than 90 % of heat during the cooling
+  loss goes into room air and rack enclosures. That supports D20's setup and points to room thermal
+  mass as the main factor (Troy's D12 model), not the CRAH decay.
+
+**Revised suggestion for C-8c (replaces 60 s):**
+- **τ = 10 s**, an ASSUMPTION derived from Erden's about 30 s airflow change (about 3τ to near zero).
+- Report every outage run also at **τ = 0** (Erden's own modelling choice) and **τ = 30 s**, so the
+  result's sensitivity to this unsourced number is visible.
+- Possible later cross-check: Erden's 8 °C in about 90 s (34.5 kW in 44.6 m²). Different room and
+  load, so it is a sanity check only, never a calibration target.
+
+### 11.6 Troy's answer (2026-11-04)
+
+- **All §11 suggestions approved**, with the revisions in §11.4 (Trane CRAH replaces the 1.25 margin
+  and the trade ΔT) and §11.5 (coast-down τ = 10 s, with 0 s and 30 s runs).
+- All values are now in `config.py`. Unit conversions cite NIST SP 811 Appendix B.9 (checked).
+- M2 `config.py` is complete. Thermal parameters remain Troy's (D12, `model/thermal.py`).

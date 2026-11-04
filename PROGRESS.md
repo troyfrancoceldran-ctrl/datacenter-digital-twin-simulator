@@ -89,6 +89,8 @@ files, so Claude Code can build them while Troy works on M5–M7.
 - [ ] **M2: Sourced config** (Troy chooses values; Claude finds candidate sources and drafts)
       - `config.py`: each constant gets a citation or `# ASSUMPTION:` with a reason.
       - The README assumption list starts here.
+      - 2026-11-04: `config.py` complete on `feat/config-py` (C-1 to C-12 decided, worksheet
+        §10-§11). Thermal parameters stay with Troy (D12).
 
 - [ ] **M3: Core skeleton without UPS or thermal** (Claude)
       - `assets/base_asset.py`, `engine.py` (`step(dt_s)`, integer tick counter), `bus.py`,
@@ -213,3 +215,15 @@ files, so Claude Code can build them while Troy works on M5–M7.
   (ADR 0003). B-5: the battery follows both OCV branches (SPEC §4.4 amended). Derived table at
   `data/ocv/nmc_mj1_c25_rest_25c.csv` (20 rows, CC BY 4.0 attribution); it matches the earlier
   verification.
+- 2026-11-04: Project moved to `~/Developer/datacenter-digital-twin-simulator` (iCloud eviction).
+  First `config.py` written on `feat/config-py`: only decided values with checked sources, each
+  tagged SOURCE / ASSUMPTION / DERIVED, enforced by `tests/test_config_provenance.py`. README
+  assumption list started. Checked today: MJ1 datasheet, APC FAQ, Tech Briefs. The Eaton 93PS PDF
+  still times out, so the UPS curves wait (C-1, C-2). Finding: PSU idle load is 4.6 % of rating,
+  below the 10 % 80 PLUS point (worksheet §10.3).
+- 2026-11-04: Eaton 93PS PDF read (Troy downloaded it): 30 kW efficiency and PF in `config.py`,
+  checked against the datasheet heat-loss row. Troy chose C-5 (a), 128S checked against the Galaxy
+  VS range, and approved C-7 (coulombic efficiencies). SPEC §4.4 amended.
+- 2026-11-04: Troy approved all worksheet §11 values: Trane TR-COS-060-CW CRAH, coast-down τ = 10 s
+  (Erden 2013 read; no direct source), shed thresholds, utilisation curve, R0, charge rule. `config.py`
+  is complete for M2; 42 tests pass.
