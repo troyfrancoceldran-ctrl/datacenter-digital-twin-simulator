@@ -315,3 +315,100 @@ The C/25 four-hour rest endpoints, charge branch against discharge branch, at th
   `tools/extract_ocv_fernando.py`; SciPy is tools-only (ADR 0003).
 - **B-5: option (b).** The simulated battery follows the charge or discharge branch, and the EKF uses
   one curve (SPEC §4.4).
+
+---
+
+## 10. `config.py` first version (2026-11-04)
+
+`config.py` holds only values that are decided **and** whose source Claude Code checked. Each one
+carries a `SOURCE:`, `ASSUMPTION:` or `DERIVED:` tag, and `tests/test_config_provenance.py` fails if a
+tag is missing or an assumption is not listed in the README.
+
+### 10.1 Sources checked today for this step
+
+- **LG MJ1 datasheet** (PDF opened): 3500 mAh nominal, 3400 mAh minimum, 3.635 V, 4.2 V charge,
+  2.5 V cutoff, max charge 1.0C (3400 mA), "Max. Discharge Current 10A". Matches the reference.
+- **APC FAQ FA156173** (SZ#25): metered rack PDU "approx. 5 watts"; the FAQ says this excludes
+  resistive losses. Matches.
+- **Tech Briefs** (SZ#15): "A Li-ion battery can be discharged down to 15 percent of its total
+  capacity." Matches.
+- **Eaton 93PS 8–40 kW datasheet** (SZ#24): **could not be opened**. The server timed out on both
+  curl and the web fetcher, as in the earlier session. UPS curves stay out of `config.py`.
+
+### 10.2 Still open (not in `config.py`)
+
+| # | Value | What is needed |
+|---|---|---|
+| C-1 | UPS efficiency at 25/50/75/100 % | **DONE 2026-11-04.** 30 kW column: 95.0 / 96.0 / 96.0 / 95.8 % at 25 / 50 / 75 / 100 %. Cross-checked against the datasheet's heat-dissipation row (§10.5). In `config.py`. |
+| C-2 | UPS input PF vs load | **DONE 2026-11-04.** Troy read §5.2.2 d in a browser; Claude Code then read the PDF Troy downloaded. It has a 30 kW row: 1.00 at 100/75/50/25 % load. In `config.py`. |
+| C-3 | Switch PF | No source. Needs an assumed value. |
+| C-4 | Transformer no-load vs load loss split | Assumed split that reproduces 98.23 % at 35 % load (M2-e). Needs the split fraction. |
+| C-5 | Battery series count `N_S` | **DONE 2026-11-04 (option a).** 128S. Nominal 465 V and full charge 538 V both inside the Galaxy VS 384–576 V DC range (brochure p. 12, checked by Claude Code). `N_P` is derived by power once R0 is set. |
+| C-6 | Cell resistance `R0_cell` | No DC source; the datasheet gives only ≤40 mΩ AC at 1 kHz. Needs an assumed value. |
+| C-7 | Battery efficiencies | **DONE 2026-11-04.** Coulombic: 0.999 on charge, 1.0 on discharge (Plett convention). Energy loss from R0. SPEC §4.4 amended. |
+| C-8 | CRAH design ΔT, fan power, coast-down τ, restart delay | No sources (SZ#37). Airflow follows from capacity and ΔT with the sourced air properties. |
+| C-9 | Shed and restore SoC thresholds, dwell time | No source (SZ#46). |
+| C-10 | Utilisation profile | Synthetic shape, or a scaled public trace (R#22–R#25). |
+
+### 10.3 New finding
+
+With 1+1 PSUs sharing load, each PSU runs at 72.8 / 2 / 800 = **4.6 %** of its rating at active
+idle. That is below the lowest 80 PLUS point (10 %). This affects only the reporting-only PSU loss
+split. It needs a rule like M2-b (hold the 10 % value), stated as a limit.
+
+### 10.4 Troy's reading of the Eaton 93PS rev014 PF table (2026-11-04)
+
+Input power factor, double conversion, §5.2.2 d, at 100 / 75 / 50 / 25 % load, as Troy pasted it:
+
+| Rating | 100 % | 75 % | 50 % | 25 % |
+|---|---|---|---|---|
+| 8 kW | 1.00 | 0.99 | 0.99 | 0.95 |
+| 10 kW | 1.00 | 1.00 | 0.99 | 0.97 |
+| 15 kW | 1.00 | 1.00 | 1.00 | 0.99 |
+| 20 kW | 1.00 | 1.00 | 0.99 | 0.98 |
+| 30 kW | 1.00 | 1.00 | 1.00 | 1.00 |
+| 40 kW | 1.00 | 1.00 | 1.00 | 1.00 |
+
+**Findings (reported, nothing changed to fit):**
+- **The 30 kW PF is flat at 1.00.** M2-c expected PF to fall at light load (about 0.92–0.95 at
+  25 %, SZ findings item 6). That holds for the small units, not for the 30 kW row. With 1.00 the
+  rectifier draws no reactive power from the grid in the model.
+- **rev014 differs from rev001.** SZ#19 (8–10 kW, rev001) lists 0.99 / 0.99 / 0.98 / 0.92 for
+  8 kW; rev014 lists 1.00 / 0.99 / 0.99 / 0.95. The newer revision is used.
+- **A 30 kW row exists here**, so the efficiency table probably has one too. SZ#24 quoted only the
+  20 and 40 kW efficiencies. C-1 waits for that row.
+
+### 10.5 Claude Code's reading of the Eaton 93PS PDF (2026-11-04)
+
+Troy downloaded the PDF and shared it; Claude Code read all 6 pages. The PDF is vendor copyright
+and is not committed.
+
+- **Revision:** the file name says rev014, but every page footer reads "Rev 016, Updated:
+  10.5.2019". `config.py` cites both.
+- **Efficiency, double conversion, 30 kW column** (marked "15 kW power module"): 95.8 / 96.0 /
+  96.0 / 95.0 % at 100 / 75 / 50 / 25 % load. SZ#24 quoted only the 20 and 40 kW columns.
+- **Cross-check:** loss = P_out × (1/η − 1) gives 395 / 625 / 938 / 1315 W. The datasheet's
+  heat-dissipation row is 395 / 629 / 945 / 1320 W. They agree within 0.8 %, so the transcription
+  is right. A test repeats this check.
+- **PF table** matches Troy's paste (§10.4).
+- **Load PF:** rated 1.0, permitted 0.8 lagging to 0.8 leading. The Dell server PF (0.871–0.991)
+  is inside that range.
+- **New finding, battery voltage (affects C-5):** this UPS's battery section is for **12 V VRLA**
+  blocks: 384 V internal, **336–480 V** external. With MJ1 cells (3.635 V nominal, 4.2 V max):
+  - 128S: 465 V nominal (inside), 538 V at full charge (above 480 V);
+  - 140S: 509 V nominal (above 480 V), 588 V at full charge;
+  - the largest count with nominal voltage inside 480 V is 132S (479.8 V).
+  The Li-ion pack is synthetic in any case, and the Galaxy VS range (384–576 V nominal) is a
+  different UPS. Troy decides which battery-voltage range the model should respect.
+- **Charger limit (relevant to the battery charge limit, SZ#18):** with 2 × 15 kW power modules,
+  default 10 A, configurable 2–36 A at load ≤ 80 % and 2–20 A above 80 %. This is a VRLA charger
+  setting; whether it applies to the synthetic Li-ion pack is Troy's choice.
+
+### 10.6 Troy's answers (2026-11-04)
+
+- **C-5: option (a).** 128S, checked against the Galaxy VS nominal battery range (384–576 V DC,
+  480 V column, p. 12, read by Claude Code). The pack does not fit the Eaton 93PS VRLA range
+  (336–480 V) when charged; that UPS supplies only the efficiency and PF curves.
+- **C-7: approved.** Coulombic efficiencies 0.999 / 1.0. SPEC §4.4 renamed `ETA_CHG`/`ETA_DIS`.
+- **Seen in the same brochure** (for the open battery charge limit): Galaxy VS charging power is
+  "80 %" of output power at 0–40 % load and "20 %" at 100 % load. Not used yet.

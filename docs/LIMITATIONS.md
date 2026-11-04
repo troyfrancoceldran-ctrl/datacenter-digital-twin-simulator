@@ -25,6 +25,9 @@ Each entry gives what the limitation is, why it exists, and what it affects. R#n
   The 2020 page was not checked against a licensed copy (worksheet §6.2 item 5).
 - **UPS efficiency** comes from a 400 V-class vendor datasheet (Eaton 93PS, SZ#24) used as a proxy
   for a US 480 V unit (M2-a). The R#13 figures are 2005-era hardware and are cited as history only.
+- **UPS input power factor** is the Eaton 93PS 30 kW row (rev014 §5.2.2 d): 1.00 at every load
+  point, printed to two decimals. The grid side therefore shows no reactive power from the UPS.
+  Read by Troy in a browser; Claude Code could not open the PDF.
 - **UPS efficiency below 25 % load** is held at its 25 % value. No source found has lower points,
   and the room idles at about 12.6 % of UPS rating (M2-b).
 - **Transformer loss:** DOE gives a minimum efficiency only at 35 % load (10 CFR 431.196(a)(2)). The
@@ -73,6 +76,11 @@ Each entry gives what the limitation is, why it exists, and what it affects. R#n
   identical, balanced cells (no weakest-cell cutoff).
 - **Hysteresis:** the charge and discharge rest voltages differ by up to 62 mV (worksheet §9.2). How
   this is handled is decision B-5.
+- **Mixed vendor sources for the UPS:** efficiency and PF come from the Eaton 93PS (400 V,
+  VRLA), while the battery voltage range comes from the Galaxy VS (480 V, Li-ion capable). No single
+  UPS gives all three for a 30 kW, 480 V, Li-ion setup.
+- **Coulombic efficiency** (0.999 charge, 1.0 discharge) is close to NMC811 lab results, not
+  measured for MJ1. Self-discharge is not modelled.
 - **Internal resistance is constant.** The MJ1 datasheet's ≤40 mΩ is 1 kHz AC impedance, not a
   measured DC resistance against SoC.
 - **The power limit sets the pack size:** MJ1's 10 A maximum (about 2.86C) is labelled "Max.

@@ -265,10 +265,13 @@ The PDU has two stages, so the 3-phase step-down is visible in the output.
 - Rectifier input power factor varies with load, interpolated from the same datasheet (M2-c).
 - Battery state: `energy_wh`. Bounds are *BATT_MIN_WH* ≤ `energy_wh` ≤ *BATT_CAPACITY_WH*.
 - Battery limits and efficiencies: charge and discharge power limits *BATT_MAX_CHARGE_W* and
-  *BATT_MAX_DISCHARGE_W*, and efficiencies *ETA_CHG* and *ETA_DIS*. Chemistry context is in R#11
+  *BATT_MAX_DISCHARGE_W*, and coulombic efficiencies *BATT_COULOMBIC_EFF_CHARGE* and
+  *BATT_COULOMBIC_EFF_DISCHARGE* (amended 2026-11-04, C-7: these scale charge (Ah), not energy;
+  energy loss comes from `I² · R0_pack`). Chemistry context is in R#11
   and R#12 (R#12 applies to lead-acid only).
 - **Battery electrical model (amended 2026-11-04: M2-d Li-ion, D8a NMC, B-1, B-4, B-5).**
-  - **Cells and pack:** a synthetic pack of LG INR18650MJ1 NMC cells, *N_S* in series × *N_P* in
+  - **Cells and pack:** a synthetic pack of LG INR18650MJ1 NMC cells, *N_S* (= `BATT_N_SERIES`,
+    128, C-5) in series × *N_P* in
     parallel. *N_P* is sized by the cell's discharge-current limit, not by energy alone (B-4,
     `docs/SIZING.md`).
   - **OCV from data:** pack OCV is `N_S · OCV_cell(z)`, with `OCV_cell` interpolated piecewise-linearly
