@@ -50,6 +50,11 @@ Taken from `CLAUDE.md`. That file wins if the two ever disagree.
 | D16 | References | Troy searches for the references himself and shares the ones needed. Claude Code opens each shared link and checks it before it is cited in the README, `docs/REFERENCES.md` or `config.py`. | **LIST RECEIVED 2026-11-04** as `docs/REFERENCES.md` (Troy's file, unchanged). Link check done; content is checked per constant at M2. |
 | D17 | Grid region | US/Canada 60 Hz. ANSI/NEMA C84.1 (REFERENCES #6) covers the US. Canadian voltages need CSA C235, which is not in the list yet (UNVERIFIED). | **ACCEPTED 2026-11-04**. v1 cites C84.1; Canada is added only once a CSA C235 source is shared. |
 | D18 | The term "digital twin" | Keep the project name. The README adds one sentence saying it is a simulation with no physical counterpart or live data, citing the definitions (REFERENCES #43, #45). | **ACCEPTED 2026-11-04**. The sentence is written at M9. |
+| D19 | Rack connection and voltages | Single-phase racks, line-to-neutral. The 3-phase step-down is shown with a Δ–Y transformer stage in the floor PDU (proposed 480 V → 208Y/120 V, to be confirmed against ANSI C84.1 at M2). Neutral current is reported. | **ACCEPTED 2026-11-04** (SPEC §4.3) |
+| D20 | Cooling during an outage | The cooling unit is on the utility (non-UPS) path. On power loss its draw stops, and heat removal decays as exp(−t/τ) (fan coast-down and residual coil cold). τ is an `# ASSUMPTION:` unless sourced, and is never tuned. | **ACCEPTED 2026-11-04** (SPEC §4.6) |
+| D21 | Losses that heat the room | Transformer and rack PDU losses: yes. UPS losses: no (separate electrical room). | **ACCEPTED 2026-11-04** |
+| D22 | What the cooling controller sets | The CRAH supply-air setpoint, with rack inlet kept in the ASHRAE recommended envelope (REFERENCES #26). | **ACCEPTED 2026-11-04** |
+| D23 | Web page (an enhanced version of the lunar page) | The browser only displays; all physics stays in Python, so no JS physics port and no conformance drift. **v1 replay page** (after M8, static, hostable on GitHub Pages): live SVG SLD, 3-phase panel (bars, imbalance, neutral current, phasor diagram, primary vs secondary currents), rack elevation view, inlet temperature against the ASHRAE bands (no invented spatial heat map), source on hover from `config.py`, energy panel with simulated PUE. **v2 live page** (after M4): records streamed from the paced runner over `http.server`; what-if controls (outage, setpoint, utilisation, force shed) applied at tick boundaries and logged, so a run replays exactly; honest timing panel. **Later:** timeline and run comparison. | **ACCEPTED 2026-11-04**, including the what-if controls. Charts: uPlot, vendored and pinned, for time series only (ADR 0002). |
 
 ## Milestones
 
@@ -68,7 +73,7 @@ files, so Claude Code can build them while Troy works on M5–M7.
       - Local check 2026-11-04 (Python 3.14.3): ruff check, ruff format, mypy and pytest pass
         (5 passed). CI is untested until Troy pushes. Merged to `main` 2026-11-04.
 
-- [ ] **M1: Spec before code** (Claude drafts, Troy approves; needs D1–D5)
+- [x] **M1: Spec before code** (Claude drafts, Troy approves; needs D1–D5)
       - `docs/SPEC.md` will cover:
         - the system boundary;
         - a one-line power diagram (grid → UPS → PDU → racks, plus the cooling unit);
@@ -121,6 +126,21 @@ files, so Claude Code can build them while Troy works on M5–M7.
       - Every number is re-run to confirm it reproduces before publishing.
       - **Troy pushes.**
 
+- [ ] **W1: Web page v1, replay** (Claude; after M8; D23, ADR 0002)
+      - A static page that replays a recorded JSONL run and can be hosted on GitHub Pages. Every view
+        says "simulation".
+      - Views: SVG single-line diagram (SPEC §2a) with live values; 3-phase panel (bars, imbalance,
+        neutral current, phasors, primary vs secondary currents); rack elevation; inlet temperature
+        against the ASHRAE bands; source on hover generated from `config.py`; energy and simulated
+        PUE.
+      - uPlot is vendored with its version, source URL and SHA-256 recorded.
+
+- [ ] **W2: Web page v2, live** (Claude; after W1 and M4)
+      - The paced runner streams records to the browser over the standard-library `http.server`.
+      - What-if controls (outage, setpoint, utilisation, force shed) are applied at tick boundaries
+        and logged, so any run replays exactly.
+      - A timing panel labelled "soft real-time, no deadline guarantee".
+
 - [ ] **M10: AI cooling setpoint optimizer** (after the v1 release in M9; needs D14 and a
       dependency decision)
       - Trained only on simulation output.
@@ -152,3 +172,10 @@ files, so Claude Code can build them while Troy works on M5–M7.
   Effect on decisions: peak shaving (D2) has no standard, and the tier order (D3a) has no direct
   source, so both become labelled assumptions. Accepted D17 (US/Canada 60 Hz) and D18 (keep the
   name and add the disclaimer sentence).
+- 2026-11-04: M0 merged to `main`. M1 drafted (`docs/SPEC.md`, `tests/INVARIANTS.md`), not yet
+  approved. Accepted D19–D22, opened D23 (web page). Found that `~/Documents` is iCloud-synced:
+  `.venv` and some `.git/objects` files are "dataless", and pytest hung on file reads. Work is
+  paused on git and tests until Troy chooses a fix.
+- 2026-11-04: M1 approved by Troy, with two additions: a single-line diagram (SPEC §2a, with
+  device tags used in code and records) and hardware-level rack models (SPEC §4.2: server power
+  curves from a published SPECpower result, 80 PLUS PSU split for reporting only, a ToR switch).

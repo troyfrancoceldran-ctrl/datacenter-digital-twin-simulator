@@ -11,3 +11,4 @@ than one table row. Each record names the PROGRESS.md decision it expands.
 | ADR | Title | Decision | Status |
 |---|---|---|---|
 | [0001](0001-dev-toolchain.md) | Dev toolchain and repo conventions | D13 | Accepted |
+| [0002](0002-web-charts-uplot.md) | uPlot for web time-series charts | D23 | Accepted |
