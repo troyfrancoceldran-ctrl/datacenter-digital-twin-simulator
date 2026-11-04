@@ -412,3 +412,57 @@ and is not committed.
 - **C-7: approved.** Coulombic efficiencies 0.999 / 1.0. SPEC §4.4 renamed `ETA_CHG`/`ETA_DIS`.
 - **Seen in the same brochure** (for the open battery charge limit): Galaxy VS charging power is
   "80 %" of output power at 0–40 % load and "20 %" at 100 % load. Not used yet.
+
+---
+
+## 11. Suggested values for the open items: DRAFT, awaiting Troy (2026-11-04)
+
+**Status: SUGGESTION.** Claude Code's drafts, written before any simulation run, so nothing here is
+tuned to a result. Nothing goes into `config.py` until Troy approves it. Every value without a
+source becomes an `# ASSUMPTION:` in `config.py`, the README and `docs/LIMITATIONS.md`.
+
+### 11.1 Suggestions
+
+| # | Item | Suggested value | Why | Source status |
+|---|---|---|---|---|
+| C-3 | Switch PF | **0.95** | The Arista mirror lists a 500 W PSU (PWR-501AC-R); 124 W is about 25 % of it. 80 PLUS Platinum requires PFC ≥ 0.95 at its test point (R#20). The switch is 124 W of a ~3.9 kW rack, so the effect is small. | ASSUMPTION. The switch PSU's 80 PLUS level is not verified. |
+| C-4 | Transformer loss split | **No-load 94.6 W, load loss 772.2 W at rated load** | Equal no-load and load loss at the DOE 35 % point, so the DOE point is the efficiency peak. It is the neutral choice: it reproduces 98.23 % exactly and adds no other number. | ASSUMPTION. Also assumes the DOE efficiency is at unity PF (10 CFR 431.193, not checked). |
+| C-6 | Cell resistance `R0_cell` | **40 mΩ** | The only number the MJ1 datasheet gives (≤ 40 mΩ AC at 1 kHz). DC resistance is usually higher, so the voltage drop is likely understated. M5 reports a sensitivity run at 2 × R0. | ASSUMPTION (datasheet AC bound used as DC). |
+| C-11 *(new)* | UPS rectifier / inverter efficiency split | **η_rect = η_inv = √η** | SPEC step 4 needs the inverter share of η for battery power. No datasheet splits it. An equal split adds no number. | ASSUMPTION. |
+| C-12 *(new)* | Battery charge limit | **The lower of:** the Galaxy VS rule (80 % of rated output at 0–40 % load, 20 % at 100 %, linear between) and the cell 1C limit (3.4 A per cell) | Both are sourced. With 6 strings the cell limit (about 11.0 kW at 4.2 V) is lower than the Galaxy VS rule below about 77 % load. | Galaxy VS p. 12 (checked). "% of output power" is read as % of **rated** output: UNVERIFIED wording. |
+| C-8a | CRAH design ΔT (return − supply) | **11.1 K (20 °F)** | "Traditional cooling units are designed around about a 20 °F air-side ΔT" (SZ#33); also SZ#32. Airflow then follows: 25.8 kW ÷ (ρ · cp · 11.1 K) = **1.92 m³/s (about 4,060 CFM)**. | Trade sources (SZ#32, SZ#33), not re-checked by Claude Code yet. |
+| C-8b | CRAH fan power | **Troy finds one vendor CRAH datasheet near 25–30 kW** (fan kW at rated airflow), then scale by the fan affinity law (SZ#34). Fallback: an ASSUMPTION. | No source in the reference files. Fan power drives simulated PUE, so it should come from a datasheet if possible. | Open. |
+| C-8c | Coast-down τ | **Read Erden (2013) Ch. 3, Experiment 3 (p. 51)** for a measured CRAH transient (SZ#36, free PDF). Fallback: **60 s**, with runs at 30 / 60 / 120 s all reported. | The only candidate source found. Reporting three values prevents picking the one that looks best. | Open. |
+| C-8d | CRAH restart delay | **0 s** | In both v1 runs the grid stays out until the end, so restart never happens. Stated as a limit. | ASSUMPTION, with no effect on v1 results. |
+| C-9a | Shed thresholds (on **estimated** SoC, D8) | **AUXILIARY shed below 60 %; NON_CRITICAL capped below 45 %, shed below 30 %** | The thresholds are spread over the usable window (100 % down to the 15 % floor), so each tier acts during the outage run. A demonstration choice, not an optimum. | ASSUMPTION. No source (SZ#46). |
+| C-9b | Restore | **When the grid is back and SoC is 10 points above the shed threshold** | Hysteresis stops on/off chatter (SPEC §6). | ASSUMPTION. |
+| C-9c | Dwell time | **30 s** | Given in seconds, so the result is the same at any `dt_s` (SPEC §6). | ASSUMPTION. |
+| C-9d | Cap level for NON_CRITICAL | **251 W per server**, the measured power at 50 % load | Taken from the measured curve, so the cap adds no invented number. | SOURCE for the value (R#19); choosing 50 % is an ASSUMPTION. |
+| C-10 | Utilisation profile | **Smooth daily curve, 10 % at 02:00 to 50 % at 14:00, same for all racks, no noise in v1** | Barroso & Hölzle: servers spend most time at 10–50 % utilisation (SZ#41, Fig. 1). The shape and times are assumptions. | Bounds sourced (SZ#41); shape is an ASSUMPTION. |
+| PSU | PSU efficiency below 10 % load | **Hold the 10 % value (90 %)** | Same rule as M2-b. Idle is 4.6 % of rating per PSU; it affects only the reported PSU loss split. | ASSUMPTION, stated as a limit. |
+
+### 11.2 Arithmetic behind the suggestions
+
+From `config.py` values, assuming PF ≈ 1 for transformer loading. Recomputed in code at M3/M5.
+
+| Quantity | Peak | Idle |
+|---|---|---|
+| IT servers | 19,448 W | 3,785.6 W |
+| + 6 switches + 6 rack PDUs | 744 W + 30 W | 744 W + 30 W |
+| Transformer load / loss (C-4) | 67.4 % / 445.5 W | 15.2 % / 112.4 W |
+| UPS output (load fraction) | 20,667.5 W (68.9 %) | 4,672.0 W (15.6 %) |
+| Battery DC at peak (η = 96.0 %, η_inv = √η = 0.980) | about 21,094 W | |
+| CRAH capacity, 1.25 × peak heat | 25,834 W | |
+
+### 11.3 Findings from the arithmetic (reported, not adjusted)
+
+- **Pack size by power (B-4):** at the 15 % SoC floor the MJ1 rest voltage is 3.316 V. At 10 A and
+  R0 = 40 mΩ the terminal voltage is 2.916 V, so N_P ≥ 21,094 / (128 × 10 × 2.916) = 5.65 → **6
+  parallel strings (128S6P)**.
+- **The power-sized pack lasts much longer than 10 min.** 128S6P stores 9.77 kWh nominal, and
+  8.31 kWh above the 15 % floor. At peak that is roughly **24 min**, not 10. The cell's current
+  limit, not the ride-through target, sets the size. `RIDE_THROUGH_S` therefore becomes a minimum
+  that the pack must meet, and the real runtime is reported as a result. The 2 h outage still
+  outlasts it.
+- **The idle UPS load is 15.6 %** once switches, PDUs and transformer loss are included (SIZING
+  said 12.6 % for servers only). It is still below the 25 % datasheet point (M2-b).
