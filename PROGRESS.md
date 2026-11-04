@@ -30,11 +30,13 @@ Taken from `CLAUDE.md`. That file wins if the two ever disagree.
 
 | ID | Question | Proposed default | Status |
 |---|---|---|---|
-| D1 | Canonical units | Seconds for time. Watts for power. Joules or Wh for energy: **Troy picks one**. | OPEN |
-| D2 | What `assets/ups_dispatch.py` owns | The policy for when the UPS charges or discharges. The bus calls it; the bus does not do merit-order dispatch. | OPEN |
-| D3 | Is IT load ever shed or throttled? | No. IT load is always demanded, and any shortfall is reported, not hidden. | OPEN |
-| D4 | v1 asset scope | Grid, UPS, PDU, IT racks, one cooling unit. Generator, ATS, chiller and weather come later. | OPEN |
-| D5 | AC quantities or watts only? | Watts only, stated as an assumption in the README. | OPEN |
+| D1 | Canonical units | Time in s. Power in W (P), var (Q), VA (S). Energy stored internally as **Wh**. Reported as **kWh**, and as **MWh** for whole-system consumption. Conversion happens only in the output layer, as in the lunar sim (`assets/base_asset.py:25-26` there). | **ACCEPTED 2026-11-04** |
+| D2 | What `assets/ups_dispatch.py` owns | It replaces the bus's merit-order dispatch. Each tick it decides how load power is split between the grid path and the UPS battery. That covers outage ride-through and, optionally, battery sharing with the grid while the grid is up (peak shaving). The bus only calls it. | **ACCEPTED 2026-11-04**, owner Troy. The topology fact still applies: an online UPS sits in series, so grid power also passes through its converter. Peak shaving needs a cited real-world source before it goes in. |
+| D3 | Is load ever shed? | Yes, shedding is in. | **ACCEPTED 2026-11-04**. Details are in D3a. |
+| D3a | What is sheddable, and in what priority order? | Proposed tiers: critical IT (never shed) > non-critical IT racks (shed, or power-capped) > auxiliary loads. Cooling is not shed directly; it is limited by the thermal model. | OPEN, Troy. Needs a real-world source for the tiers. |
+| D4 | v1 asset scope | Grid, UPS, PDU, IT racks, one cooling unit. Generator, ATS, chiller and weather come later. Scale: one rack or server room (from the screenshot). | **ACCEPTED 2026-11-04** |
+| D5 | AC quantities? | Yes. The grid is 3-phase AC. | **ACCEPTED 2026-11-04**. Details are in D5a. |
+| D5a | AC model depth for v1 | Proposed: per-phase P and Q. Each rack is assigned to a phase, with a power factor per load. Outputs are line currents, phase imbalance and S. The UPS battery side is DC. Harmonics, transients and voltage dynamics are out of scope and stated as limits. | OPEN, Troy. Per-phase is proposed over balanced-only because rack-to-phase balancing is a real PDU concern. |
 | D6 | Runner overrun policy | Never skip a physics tick; catch up and report the lag. | OPEN |
 | D7 | Paced-runner output | stdout summary plus a CSV/JSONL file. A live stream comes later and would be a new dependency. | OPEN |
 | D8 | SoC estimator (EKF) in scope? | No. | OPEN |
@@ -42,6 +44,10 @@ Taken from `CLAUDE.md`. That file wins if the two ever disagree.
 | D10 | Dependencies | stdlib plus `pytest` only. matplotlib is asked about at M8. | OPEN |
 | D11 | Repo setup | `git init` here, with `Jarvis/` and `first_prompt_*.md` in `.gitignore` so the lunar copy is never committed. | **DONE 2026-11-04**: `git init` run, `.gitignore` verified (`git check-ignore -v Jarvis` → `.gitignore:2:Jarvis/`) |
 | D12 | Thermal integration scheme and the one-tick cooling lag | **Troy decides**, because it is his file. The spec will state the stability trap. | OPEN |
+| D13 | Professional practice toolchain | Runtime: stdlib only. Dev only: `pytest`, `pytest-cov`, `ruff` (lint and format), `mypy`. Plus `pyproject.toml`, Conventional Commits, `CHANGELOG.md`, decision records in `docs/adr/`, and a GitHub Actions CI file (it runs when Troy pushes). | OPEN, Troy approves each dependency. |
+| D14 | What "AI-driven cooling setpoint optimizer" means here | v1 ships a fixed-setpoint baseline. The optimizer is a later milestone (M10), trained and evaluated **only on this simulation's output**. The README may say "inspired by the published DeepMind/Google approach". It may not say "modeled on", "matches" or anything about savings unless that is measured in-repo against the baseline across several seeds (CLAUDE.md). | OPEN, Troy |
+| D15 | The screenshot file | Commit it as `docs/images/core_idea.png`. It is currently untracked at the repo root, and its filename contains a non-ASCII space. | OPEN, Troy |
+| D16 | References | Build `docs/REFERENCES.md` from standards, peer-reviewed papers and public datasets. Every link is checked before any constant cites it. | OPEN, in progress (prompt handed to Troy 2026-11-04) |
 
 ## Milestones
 
@@ -109,6 +115,12 @@ files, so Claude Code can build them while Troy works on M5–M7.
       - Every number is re-run to confirm it reproduces before publishing.
       - **Troy pushes.**
 
+- [ ] **M10: AI cooling setpoint optimizer** (after the v1 release in M9; needs D14 and a
+      dependency decision)
+      - Trained only on simulation output.
+      - Compared against the M7 baseline across several seeds, with raw output under `results/`.
+      - Results are reported as measured, including if the optimizer does not help.
+
 ## Log
 
 - 2026-11-03: Architecture extract written. Findings in the lunar sim were reported, not fixed:
@@ -118,3 +130,6 @@ files, so Claude Code can build them while Troy works on M5–M7.
   - `max_discharge_power_w` is undeclared;
   - the README and PROGRESS test counts disagree.
 - 2026-11-04: PROGRESS.md created.
+- 2026-11-04: Recorded D1–D5 as accepted, and opened D3a, D5a and D13–D16. The core-idea
+  screenshot was read: one rack or server room; server load, UPS/PDU and an AI cooling
+  setpoint optimizer.
