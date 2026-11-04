@@ -71,11 +71,39 @@ an assumption in `config.py` is missing from this list.
 - `BATT_COULOMBIC_EFF_CHARGE` = 0.999 and `BATT_COULOMBIC_EFF_DISCHARGE` = 1.0: almost no charge
   is lost when charging, close to lab results for this battery type, but not measured for this
   cell. Heat loss in the battery comes from its internal resistance instead.
-- `CRAH_CAPACITY_MARGIN` = 1.25: the cooling unit can remove 25 % more heat than the peak. No
-  source gives a margin.
+**Cooling unit**
+- `CRAH_COAST_TAU_S` = 10 s: after a power cut, cooling fades out over about 10 s as the fans
+  spin down. No source measures this; it is estimated from a measured 30 s airflow change.
+- `CRAH_COAST_TAU_SENSITIVITY_S` = 0 s and 30 s: every outage result is also shown with these
+  values, so you can see how much this guess matters.
+- `CRAH_RESTART_DELAY_S` = 0 s: no delay when power returns. It never comes into play in v1 runs.
 
-More assumptions will be added as the open values are decided (see
-[`docs/M2_CONFIG_WORKSHEET.md`](docs/M2_CONFIG_WORKSHEET.md) §10).
+**Small equipment details**
+- `PSU_EFF_HOLD_BELOW_FIRST_POINT`: below 10 % load, power-supply efficiency stays at its 10 %
+  value. This only changes reported losses, not power drawn.
+- `SWITCH_PF` = 0.95: the network switch's power factor. No datasheet gives it.
+- `XFMR_NO_LOAD_SHARE_AT_REF` = 0.5: the transformer's losses are split half fixed, half
+  load-dependent at its test point. This matches the federal efficiency exactly.
+- `UPS_INVERTER_EFF_EXPONENT` = 0.5: the UPS's two conversion stages lose equal amounts.
+- The UPS charging rule is read as a share of the UPS rating, with straight lines between the
+  brochure's points.
+
+**Battery**
+- `CELL_R0_OHM` = 40 mΩ: the cell's internal resistance. The datasheet gives only an AC value,
+  used here as DC. The real DC value is probably higher.
+- `CELL_R0_SENSITIVITY_FACTORS`: every battery result is also shown with double resistance.
+
+**Load shedding and server load**
+- `SHED_AUX_SOC_FRAC` = 60 %, `CAP_NONCRIT_SOC_FRAC` = 45 %, `SHED_NONCRIT_SOC_FRAC` = 30 %: when
+  each rack group is cut or limited as the battery drains. Chosen so each step shows up in the
+  outage run; no source.
+- `RESTORE_MARGIN_FRAC` = 10 points and `SHED_DWELL_S` = 30 s: stop racks switching on and off
+  repeatedly.
+- `CAP_LOAD_POINT_FRAC` = 50 %: a limited server draws its measured power at 50 % load.
+- `UTIL_MIN_HOUR` = 02:00 and `UTIL_MAX_HOUR` = 14:00: server load is lowest at night and
+  highest in the afternoon, following a smooth daily curve between 10 % and 50 %.
+
+Where each value comes from: [`docs/M2_CONFIG_WORKSHEET.md`](docs/M2_CONFIG_WORKSHEET.md) §10–§11.
 
 ## Who wrote what and AI use
 

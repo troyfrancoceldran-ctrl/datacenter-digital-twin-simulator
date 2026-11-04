@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
-- `config.py` (M2, first part): decided constants, each tagged SOURCE, ASSUMPTION or DERIVED,
+- `config.py` (M2): all decided constants, each tagged SOURCE, ASSUMPTION or DERIVED,
   with tests that enforce the tags and the README assumption list.
 - Repo scaffold (M0): `pyproject.toml`, pinned dev tools in `requirements-dev.txt`, empty
   packages (`assets`, `model`, `control`, `runtime`, `output`), a scaffold test, a GitHub Actions

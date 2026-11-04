@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "config.py"
 README = ROOT / "README.md"
 TAGS = ("SOURCE:", "ASSUMPTION:", "DERIVED:")
-LOCATOR = re.compile(r"R#\d+|SZ#\d+|https?://|CFR|BIPM|MJ1 specification|data/|result 2025")
+LOCATOR = re.compile(
+    r"R#\d+|SZ#\d+|https?://|CFR|BIPM|NIST|Trane|Galaxy VS|MJ1 specification|data/|result 2025"
+)
 
 
 def _constants() -> list[tuple[str, ast.stmt, str]]:

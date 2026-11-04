@@ -13,10 +13,8 @@ every top-level constant has a comment block directly above it containing one ta
 UNVERIFIED in a tag means the source could not be fully checked; the gap is in
 docs/LIMITATIONS.md.
 
-Not here yet (open decisions, docs/M2_CONFIG_WORKSHEET.md §10):
-switch PF, transformer loss split, cell resistance,
-battery charge limit, CRAH airflow, fan power, coast-down and restart delay,
-shed and restore thresholds, and the utilisation profile.
+All M2 values are decided (docs/M2_CONFIG_WORKSHEET.md §10-§11). Thermal model parameters
+belong to Troy's model/thermal.py (D12) and are not here.
 """
 
 from typing import Final
@@ -28,6 +26,13 @@ SECONDS_PER_MINUTE: Final[float] = 60.0
 
 # SOURCE: BIPM, SI Brochure, 9th ed. 2019, Table 8 (hour).
 SECONDS_PER_HOUR: Final[float] = 3600.0
+
+# SOURCE: NIST SP 811, Appendix B.9: cubic foot per minute to m3/s, 4.719 474 E-04 (not marked
+# exact; https://www.nist.gov/pml/special-publication-811, checked 2026-11-04).
+M3_S_PER_CFM: Final[float] = 4.719474e-4
+
+# SOURCE: NIST SP 811, Appendix B.9: horsepower (550 ft lbf/s) to watt, 7.456 999 E+02.
+WATTS_PER_HP: Final[float] = 745.6999
 
 
 # --- Time step, runs and seed ------------------------------------------------------------------
@@ -146,12 +151,20 @@ PSU_EFF_LOAD_POINTS_FRAC: Final[tuple[float, ...]] = (0.10, 0.20, 0.50, 1.00)
 # SOURCE: 80 PLUS Titanium, 230 V Internal Redundant: 90 / 94 / 96 / 91 % (R#20, worksheet §6.1).
 PSU_EFF_FRAC: Final[tuple[float, ...]] = (0.90, 0.94, 0.96, 0.91)
 
+# ASSUMPTION: below the 10 % point (idle is 4.6 % per PSU with 1+1) hold the 10 % efficiency;
+# no lower data point exists. Affects only the reporting-only PSU loss split (worksheet §10.3).
+PSU_EFF_HOLD_BELOW_FIRST_POINT: Final[bool] = True
+
 
 # --- Top-of-rack switch (M2-f) -----------------------------------------------------------------
 
 # SOURCE: Arista 7050X3 Series datasheet, 7050SX3-48YC8 typical power 124 W (SZ#28, SZ#29;
 # worksheet §6.1). Held constant: switches have about 15 % dynamic range (Barroso 2007, SZ#41).
 SWITCH_P_W: Final[float] = 124.0
+
+# ASSUMPTION: switch power factor 0.95, the 80 PLUS Platinum PFC floor (R#20); the switch PSU's
+# 80 PLUS level is only reseller-stated (C-3, worksheet §11.4). Small effect: 124 W per rack.
+SWITCH_PF: Final[float] = 0.95
 
 
 # --- Racks (SIZING steps 1-2, accepted by Troy) ------------------------------------------------
@@ -198,6 +211,11 @@ XFMR_EFF_AT_REF_FRAC: Final[float] = 0.9823
 # SOURCE: 10 CFR 431.196(a)(2): "All efficiency values are at 35 percent per-unit load".
 XFMR_REF_LOAD_FRAC: Final[float] = 0.35
 
+# ASSUMPTION: no-load loss is half the total loss at the DOE 35 % point (equal no-load and load
+# loss), which reproduces 98.23 % exactly and adds no other number (C-4). DOE efficiency is on
+# rated apparent power (10 CFR 431 Subpart K App. A §5), i.e. unity PF.
+XFMR_NO_LOAD_SHARE_AT_REF: Final[float] = 0.5
+
 
 # --- UPS (M2-a, M2-b, M2-c; curves pending) ----------------------------------------------------
 
@@ -225,6 +243,20 @@ UPS_HEAT_DISSIPATION_W: Final[tuple[float, ...]] = (395.0, 629.0, 945.0, 1320.0)
 # 1.00 at every load point (M2-c). Printed to two decimals, so the rectifier's grid-side Q rounds
 # to 0 (docs/LIMITATIONS.md).
 UPS_INPUT_PF: Final[tuple[float, ...]] = (1.00, 1.00, 1.00, 1.00)
+
+# ASSUMPTION: rectifier and inverter share the UPS loss equally, eta_rect = eta_inv = eta**0.5;
+# no datasheet gives the split (C-11). Needed for battery power in SPEC §5 step 4.
+UPS_INVERTER_EFF_EXPONENT: Final[float] = 0.5
+
+# SOURCE: Galaxy VS UL brochure 998-22339634, p. 12: "Charging power in % of output power at 0-40%
+# load: 80%" and "at 100% load: 20%" (https://download.se.com/files?p_Doc_Ref=SPD_ACOS-BB6PDK_EN).
+# Reading "% of output power" as % of rated output is UNVERIFIED; linear interpolation between
+# 40 % and 100 % is a stated assumption (README). Load points below.
+UPS_CHARGE_LOAD_POINTS_FRAC: Final[tuple[float, ...]] = (0.0, 0.40, 1.00)
+
+# SOURCE: Galaxy VS UL brochure 998-22339634, p. 12, charging power 80 / 80 / 20 % at the load
+# points above (C-12). The cell 1C limit (CELL_I_MAX_CHARGE_A) also applies; the lower one wins.
+UPS_CHARGE_POWER_FRAC: Final[tuple[float, ...]] = (0.80, 0.80, 0.20)
 
 
 # --- Battery: synthetic pack of LG INR18650MJ1 NMC cells (D8a, B-1, B-4) -----------------------
@@ -273,6 +305,14 @@ BATT_COULOMBIC_EFF_CHARGE: Final[float] = 0.999
 # Part 2, §3.2); resistive loss is modelled through R0 instead (C-7).
 BATT_COULOMBIC_EFF_DISCHARGE: Final[float] = 1.0
 
+# ASSUMPTION: cell DC resistance 40 mOhm, taken from the MJ1 datasheet's AC impedance bound
+# (<= 40 mOhm at 1 kHz, §4.2.1); no DC value found, real DC resistance is likely higher (C-6).
+CELL_R0_OHM: Final[float] = 0.040
+
+# ASSUMPTION: every battery result is also reported with R0 doubled, to show sensitivity to the
+# unsourced resistance (C-6).
+CELL_R0_SENSITIVITY_FACTORS: Final[tuple[float, ...]] = (1.0, 2.0)
+
 # SOURCE: Fernando et al. (2023), Mendeley Data, doi:10.17632/y8nstxmdrg.1, CC BY 4.0;
 # derived table, see data/ocv/ATTRIBUTION.md.
 OCV_TABLE_PATH: Final[str] = "data/ocv/nmc_mj1_c25_rest_25c.csv"
@@ -295,6 +335,81 @@ AIR_DENSITY_KG_M3: Final[float] = 1.205
 # SOURCE: Engineering ToolBox, cp 1.006 kJ/kg K (SZ#38); 1.007 in ULA tables (SZ#39).
 AIR_CP_J_PER_KG_K: Final[float] = 1006.0
 
-# ASSUMPTION: one CRAH sized at 1.25 x peak room heat, no N+1; no source for a margin (SZ#37,
-# docs/SIZING.md step 6).
-CRAH_CAPACITY_MARGIN: Final[float] = 1.25
+# --- CRAH: Trane TR-COS-060-CW-( )-EC (worksheet §11.4)  ----------------
+# Trane, "Precision Cooling, Chilled Water Perimeter Mounted", AH-SLB024-EN, 04/24/2020, p. 2
+# (https://www.trane.com/content/dam/Trane/Commercial/global/products-systems/equipment/
+# precisioncooling/AH-SLB024-EN_04242020.pdf). Vendor document, read 2026-11-04.
+
+# SOURCE: Trane AH-SLB024-EN p. 2, TR-COS-060-CW: net sensible 25.1 kW (85.5 MBH) at 85 degF DB /
+# 65.9 degF WB return, 45 degF entering water; includes motor heat.
+CRAH_SENSIBLE_CAPACITY_W: Final[float] = 25_100.0
+
+# SOURCE: Trane AH-SLB024-EN p. 2, TR-COS-060-CW: 2700 ft3/min at 0.5 inH2O external static.
+CRAH_RATED_AIRFLOW_CFM: Final[float] = 2700.0
+
+# DERIVED: rated airflow in m3/s.
+CRAH_RATED_AIRFLOW_M3_S: Final[float] = CRAH_RATED_AIRFLOW_CFM * M3_S_PER_CFM
+
+# SOURCE: Trane AH-SLB024-EN p. 2, TR-COS-060-CW: EC blower, nominal motor power 3.6 hp. A motor
+# rating, not measured input power, so fan power is likely overstated (README limits).
+CRAH_FAN_MOTOR_HP: Final[float] = 3.6
+
+# DERIVED: fan motor power in W at rated airflow.
+CRAH_FAN_RATED_W: Final[float] = CRAH_FAN_MOTOR_HP * WATTS_PER_HP
+
+# SOURCE: US DOE Motor Systems Tip Sheet #11, fan affinity law: power ~ (flow ratio)^3 (SZ#34).
+FAN_POWER_EXPONENT: Final[float] = 3.0
+
+# ASSUMPTION: heat-removal coast-down time constant 10 s after power loss, about a third of the
+# ~30 s airflow change Erden (2013) measured at a CRAH switch-over (p. 59); no source gives a CRAH
+# decay after power loss (D20, worksheet §11.5). Never tuned.
+CRAH_COAST_TAU_S: Final[float] = 10.0
+
+# ASSUMPTION: every outage result is also reported at tau = 0 s (Erden's own modelling choice) and
+# 30 s, to show sensitivity to the unsourced coast-down (worksheet §11.5).
+CRAH_COAST_TAU_SENSITIVITY_S: Final[tuple[float, ...]] = (0.0, 30.0)
+
+# ASSUMPTION: no restart delay when power returns; v1 runs never restore the grid, so this has no
+# effect on v1 results (C-8d).
+CRAH_RESTART_DELAY_S: Final[float] = 0.0
+
+
+# --- Shedding (D3a, SPEC §6), acting on estimated SoC (D8) -------------------------------------
+
+# ASSUMPTION: shed AUXILIARY racks below 60 % SoC; thresholds spread over the usable window so each
+# tier acts in the outage run. Demonstration choice, no source (SZ#46).
+SHED_AUX_SOC_FRAC: Final[float] = 0.60
+
+# ASSUMPTION: cap NON_CRITICAL racks below 45 % SoC (same reasoning, no source, SZ#46).
+CAP_NONCRIT_SOC_FRAC: Final[float] = 0.45
+
+# ASSUMPTION: shed NON_CRITICAL racks below 30 % SoC (same reasoning, no source, SZ#46).
+SHED_NONCRIT_SOC_FRAC: Final[float] = 0.30
+
+# ASSUMPTION: restore a tier only with the grid back and SoC 10 points above its threshold, so it
+# does not chatter on and off (SPEC §6).
+RESTORE_MARGIN_FRAC: Final[float] = 0.10
+
+# ASSUMPTION: 30 s minimum between shed or restore actions, in seconds so results do not depend
+# on the time step (SPEC §6).
+SHED_DWELL_S: Final[float] = 30.0
+
+# ASSUMPTION: capped NON_CRITICAL servers draw their measured power at the 50 % load point
+# (251 W in SERVER_P_WALL_W), so the cap adds no invented power number (C-9d).
+CAP_LOAD_POINT_FRAC: Final[float] = 0.5
+
+
+# --- Utilisation profile (C-10) ----------------------------------------------------------------
+
+# SOURCE: Barroso & Hoelzle (2007), IEEE Computer 40(12), Fig. 1: servers spend most time at
+# 10-50 % utilisation (SZ#41). Lower bound of the daily curve.
+UTIL_MIN_FRAC: Final[float] = 0.10
+
+# SOURCE: Barroso & Hoelzle (2007), Fig. 1, upper end of the 10-50 % band (SZ#41).
+UTIL_MAX_FRAC: Final[float] = 0.50
+
+# ASSUMPTION: the daily low is at 02:00; synthetic shape, same for all racks, no noise in v1.
+UTIL_MIN_HOUR: Final[float] = 2.0
+
+# ASSUMPTION: the daily high is at 14:00, 12 h after the low, giving a smooth cosine day.
+UTIL_MAX_HOUR: Final[float] = 14.0

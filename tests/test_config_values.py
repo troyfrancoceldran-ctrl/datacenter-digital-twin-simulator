@@ -108,3 +108,56 @@ def test_time_step_divides_runs() -> None:
     # An integer tick count keeps t_s = tick * dt_s exact at the run end (SPEC §5).
     for run in (c.DAY_RUN_S, c.OUTAGE_RUN_S, c.OUTAGE_START_S):
         assert (run / c.DT_S).is_integer()
+
+
+def test_shed_thresholds_ordered_above_soc_floor() -> None:
+    # Auxiliary goes first, then non-critical is capped, then shed, all above the 15 % floor.
+    assert c.SHED_AUX_SOC_FRAC > c.CAP_NONCRIT_SOC_FRAC > c.SHED_NONCRIT_SOC_FRAC
+    assert c.SHED_NONCRIT_SOC_FRAC > c.BATT_SOC_MIN_FRAC
+    assert c.SHED_AUX_SOC_FRAC + c.RESTORE_MARGIN_FRAC <= 1.0
+    assert c.SHED_DWELL_S > 0.0
+
+
+def test_cap_load_point_is_a_measured_point() -> None:
+    # The cap must come from the measured curve, not from interpolation.
+    assert c.CAP_LOAD_POINT_FRAC in c.SERVER_LOAD_POINTS_FRAC
+
+
+def test_ups_charge_table_aligned_and_in_range() -> None:
+    assert len(c.UPS_CHARGE_LOAD_POINTS_FRAC) == len(c.UPS_CHARGE_POWER_FRAC)
+    pts = c.UPS_CHARGE_LOAD_POINTS_FRAC
+    assert all(b > a for a, b in zip(pts, pts[1:], strict=False))
+    assert all(0.0 < f <= 1.0 for f in c.UPS_CHARGE_POWER_FRAC)
+
+
+def test_crah_derived_values() -> None:
+    assert abs(c.CRAH_RATED_AIRFLOW_M3_S - 1.2743) < 1e-3
+    assert abs(c.CRAH_FAN_RATED_W - 2684.5) < 1.0
+
+
+def test_crah_covers_room_peak_heat() -> None:
+    # Servers + switches + rack PDUs at peak must fit the catalogue capacity (transformer loss
+    # adds a few hundred W; the full check runs in the model at M3).
+    n_servers = sum(r[3] for r in c.RACKS)
+    peak_w = n_servers * c.SERVER_P_WALL_W[-1] + len(c.RACKS) * (
+        c.SWITCHES_PER_RACK * c.SWITCH_P_W + c.RACK_PDU_FIXED_W
+    )
+    assert peak_w < c.CRAH_SENSIBLE_CAPACITY_W
+
+
+def test_coast_down_and_sensitivity_non_negative() -> None:
+    assert c.CRAH_COAST_TAU_S >= 0.0
+    assert all(t >= 0.0 for t in c.CRAH_COAST_TAU_SENSITIVITY_S)
+    assert c.CRAH_COAST_TAU_S not in c.CRAH_COAST_TAU_SENSITIVITY_S
+
+
+def test_utilisation_profile_bounds() -> None:
+    assert 0.0 <= c.UTIL_MIN_FRAC < c.UTIL_MAX_FRAC <= 1.0
+    assert abs(c.UTIL_MAX_HOUR - c.UTIL_MIN_HOUR) == 12.0  # cosine: low and high half a day apart
+
+
+def test_fractions_and_factors_in_range() -> None:
+    assert 0.0 < c.SWITCH_PF <= 1.0
+    assert 0.0 < c.XFMR_NO_LOAD_SHARE_AT_REF < 1.0
+    assert 0.0 < c.UPS_INVERTER_EFF_EXPONENT < 1.0
+    assert c.CELL_R0_OHM > 0.0 and 1.0 in c.CELL_R0_SENSITIVITY_FACTORS
