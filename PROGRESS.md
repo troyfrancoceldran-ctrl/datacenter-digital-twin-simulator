@@ -33,21 +33,23 @@ Taken from `CLAUDE.md`. That file wins if the two ever disagree.
 | D1 | Canonical units | Time in s. Power in W (P), var (Q), VA (S). Energy stored internally as **Wh**. Reported as **kWh**, and as **MWh** for whole-system consumption. Conversion happens only in the output layer, as in the lunar sim (`assets/base_asset.py:25-26` there). | **ACCEPTED 2026-11-04** |
 | D2 | What `assets/ups_dispatch.py` owns | It replaces the bus's merit-order dispatch. Each tick it decides how load power is split between the grid path and the UPS battery. That covers outage ride-through and, optionally, battery sharing with the grid while the grid is up (peak shaving). The bus only calls it. | **ACCEPTED 2026-11-04**, owner Troy. The topology fact still applies: an online UPS sits in series, so grid power also passes through its converter. Peak shaving needs a cited real-world source before it goes in. |
 | D3 | Is load ever shed? | Yes, shedding is in. | **ACCEPTED 2026-11-04**. Details are in D3a. |
-| D3a | What is sheddable, and in what priority order? | Proposed tiers: critical IT (never shed) > non-critical IT racks (shed, or power-capped) > auxiliary loads. Cooling is not shed directly; it is limited by the thermal model. | OPEN, Troy. Needs a real-world source for the tiers. |
+| D3a | What is sheddable, and in what priority order? | Proposed tiers: critical IT (never shed) > non-critical IT racks (shed, or power-capped) > auxiliary loads. Cooling is not shed directly; it is limited by the thermal model. | **ACCEPTED 2026-11-04**. A real-world source for the tiers is still needed (D16). |
 | D4 | v1 asset scope | Grid, UPS, PDU, IT racks, one cooling unit. Generator, ATS, chiller and weather come later. Scale: one rack or server room (from the screenshot). | **ACCEPTED 2026-11-04** |
 | D5 | AC quantities? | Yes. The grid is 3-phase AC. | **ACCEPTED 2026-11-04**. Details are in D5a. |
-| D5a | AC model depth for v1 | Proposed: per-phase P and Q. Each rack is assigned to a phase, with a power factor per load. Outputs are line currents, phase imbalance and S. The UPS battery side is DC. Harmonics, transients and voltage dynamics are out of scope and stated as limits. | OPEN, Troy. Per-phase is proposed over balanced-only because rack-to-phase balancing is a real PDU concern. |
+| D5a | AC model depth for v1 | Proposed: per-phase P and Q. Each rack is assigned to a phase, with a power factor per load. Outputs are line currents, phase imbalance and S. The UPS battery side is DC. Harmonics, transients and voltage dynamics are out of scope and stated as limits. | **ACCEPTED 2026-11-04**. Per-phase was chosen over balanced-only because rack-to-phase balancing is a real PDU concern. |
 | D6 | Runner overrun policy | Never skip a physics tick; catch up and report the lag. | OPEN |
 | D7 | Paced-runner output | stdout summary plus a CSV/JSONL file. A live stream comes later and would be a new dependency. | OPEN |
 | D8 | SoC estimator (EKF) in scope? | No. | OPEN |
 | D9 | Which lunar files may be copied (not just re-derived)? | Decide per file at each milestone. | OPEN |
-| D10 | Dependencies | stdlib plus `pytest` only. matplotlib is asked about at M8. | OPEN |
+| D10 | Dependencies | stdlib plus `pytest` only. matplotlib is asked about at M8. | Superseded by D13 |
 | D11 | Repo setup | `git init` here, with `Jarvis/` and `first_prompt_*.md` in `.gitignore` so the lunar copy is never committed. | **DONE 2026-11-04**: `git init` run, `.gitignore` verified (`git check-ignore -v Jarvis` → `.gitignore:2:Jarvis/`) |
 | D12 | Thermal integration scheme and the one-tick cooling lag | **Troy decides**, because it is his file. The spec will state the stability trap. | OPEN |
-| D13 | Professional practice toolchain | Runtime: stdlib only. Dev only: `pytest`, `pytest-cov`, `ruff` (lint and format), `mypy`. Plus `pyproject.toml`, Conventional Commits, `CHANGELOG.md`, decision records in `docs/adr/`, and a GitHub Actions CI file (it runs when Troy pushes). | OPEN, Troy approves each dependency. |
+| D13 | Professional practice toolchain | Runtime: stdlib only. Dev only: `pytest`, `pytest-cov`, `ruff` (lint and format), `mypy`. Plus `pyproject.toml`, Conventional Commits, `CHANGELOG.md`, decision records in `docs/adr/`, and a GitHub Actions CI file (it runs when Troy pushes). | **ACCEPTED 2026-11-04**. Any further dependency still needs Troy's approval. |
 | D14 | What "AI-driven cooling setpoint optimizer" means here | v1 ships a fixed-setpoint baseline. The optimizer is a later milestone (M10), trained and evaluated **only on this simulation's output**. The README may say "inspired by the published DeepMind/Google approach". It may not say "modeled on", "matches" or anything about savings unless that is measured in-repo against the baseline across several seeds (CLAUDE.md). | OPEN, Troy |
-| D15 | The screenshot file | Commit it as `docs/images/core_idea.png`. It is currently untracked at the repo root, and its filename contains a non-ASCII space. | OPEN, Troy |
-| D16 | References | Build `docs/REFERENCES.md` from standards, peer-reviewed papers and public datasets. Every link is checked before any constant cites it. | OPEN, in progress (prompt handed to Troy 2026-11-04) |
+| D15 | The screenshot file | Commit it as `docs/images/core_idea.png`. It is currently untracked at the repo root, and its filename contains a non-ASCII space. | **ACCEPTED 2026-11-04** |
+| D16 | References | Troy searches for the references himself and shares the ones needed. Claude Code opens each shared link and checks it before it is cited in the README, `docs/REFERENCES.md` or `config.py`. | **LIST RECEIVED 2026-11-04** as `docs/REFERENCES.md` (Troy's file, unchanged). Link check done; content is checked per constant at M2. |
+| D17 | Grid region | US/Canada 60 Hz. ANSI/NEMA C84.1 (REFERENCES #6) covers the US. Canadian voltages need CSA C235, which is not in the list yet (UNVERIFIED). | **ACCEPTED 2026-11-04**. v1 cites C84.1; Canada is added only once a CSA C235 source is shared. |
+| D18 | The term "digital twin" | Keep the project name. The README adds one sentence saying it is a simulation with no physical counterpart or live data, citing the definitions (REFERENCES #43, #45). | **ACCEPTED 2026-11-04**. The sentence is written at M9. |
 
 ## Milestones
 
@@ -133,3 +135,16 @@ files, so Claude Code can build them while Troy works on M5–M7.
 - 2026-11-04: Recorded D1–D5 as accepted, and opened D3a, D5a and D13–D16. The core-idea
   screenshot was read: one rack or server room; server load, UPS/PDU and an AI cooling
   setpoint optimizer.
+- 2026-11-04: Accepted D3a, D5a, D13 and D15. D10 is superseded by D13. D16: Troy is
+  searching for references.
+- 2026-11-04: Troy shared the reference list, committed as `docs/REFERENCES.md`. Link check by
+  Claude Code (curl and a browser-style fetch):
+  - 39 of 47 links answer (33 with HTTP 200, 6 with 202), several after a redirect;
+  - the Zenodo record (#25) loads on a second try;
+  - the Dynamo PDF (#21) redirects to a hosted PDF, which was not opened;
+  - 6 publisher pages refuse automated access and stay UNVERIFIED until Troy opens them in a
+    browser: iso.org 22237-1 (#3) and 30173 (#43), the ISO 30134-2 mirror (#32), the ANSI C84.1
+    store page (#6), the LBNL UPS page (#13) and the OAPEN record (#18).
+  Effect on decisions: peak shaving (D2) has no standard, and the tier order (D3a) has no direct
+  source, so both become labelled assumptions. Accepted D17 (US/Canada 60 Hz) and D18 (keep the
+  name and add the disclaimer sentence).
