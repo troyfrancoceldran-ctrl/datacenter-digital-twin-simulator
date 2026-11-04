@@ -66,14 +66,17 @@ Each entry gives what the limitation is, why it exists, and what it affects. R#n
 
 ## Battery and estimator (added 2026-11-04)
 
-- **The pack is synthetic:** 20R-class NMC cells scaled to a vendor-like 128S string. It is not a
-  real UPS battery product.
-- **The OCV curve comes from one 2 Ah cell** (CALCE INR18650-20R) at 25 °C. There is no temperature
-  dependence or ageing, and the pack is treated as identical, balanced cells (no weakest-cell
-  cutoff).
-- **The CALCE data has no stated licence.** Raw files are not redistributed (B-2).
-- **Internal resistance is constant.** The datasheet's ≤18 mΩ is 1 kHz AC impedance, not a measured
-  DC resistance against SoC.
+- **The pack is synthetic:** LG MJ1 NMC cells scaled to a vendor-like series string. It is not a
+  real UPS battery product. The Eaton cabinet used as a voltage example has LMO cells, not NMC.
+- **The OCV curve comes from one cell type** (LG INR18650MJ1, Fernando et al. 2023, CC BY 4.0), with
+  10 rest points at 25 °C. There is no temperature dependence or ageing, and the pack is treated as
+  identical, balanced cells (no weakest-cell cutoff).
+- **Hysteresis:** the charge and discharge rest voltages differ by up to 62 mV (worksheet §9.2). How
+  this is handled is decision B-5.
+- **Internal resistance is constant.** The MJ1 datasheet's ≤40 mΩ is 1 kHz AC impedance, not a
+  measured DC resistance against SoC.
+- **The power limit sets the pack size:** MJ1's 10 A maximum (about 2.86C) is labelled "Max.
+  Discharge Current", not explicitly continuous.
 - **A one-state EKF cannot estimate sensor bias.** Voltage feedback limits drift but can leave a
   persistent SoC offset. This is measured and reported, not claimed away.
 - **Matched model:** the simulated battery and the EKF use the same model, so results are a software

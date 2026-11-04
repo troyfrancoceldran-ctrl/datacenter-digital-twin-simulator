@@ -21,7 +21,7 @@ source = ["assets", "model", "control", "runtime", "output"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["Jarvis"]
+extend-exclude = ["Jarvis", "*.md"]  # Markdown code blocks are documentation, not code
 
 [tool.ruff.lint]
 # E/W pycodestyle, F pyflakes, I isort, B bugbear, UP pyupgrade, SIM simplify

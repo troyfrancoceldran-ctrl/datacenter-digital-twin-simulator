@@ -204,3 +204,8 @@ files, so Claude Code can build them while Troy works on M5–M7.
   Finding: the lunar OCV polynomial (`config.py` OCV_POLY_NMC) has no cited source, so it cannot be
   copied as a sourced constant. The lunar notes also say an LFP polynomial fit folds back
   (non-monotonic OCV).
+- 2026-11-04: Troy supplied `docs/REFERENCES_BATTERY_EKF_V2.md`. Claude Code re-extracted the
+  Fernando et al. (2023, CC BY 4.0) MJ1 data, and every value matches. It also found NMC hysteresis
+  of up to 62 mV. B-1, B-2 and B-4 are approved; B-3 and B-5 are open. Repo health after "Keep
+  Downloaded": `git fsck --full` clean; ruff, mypy and pytest pass (5 passed). Markdown excluded from
+  ruff.
