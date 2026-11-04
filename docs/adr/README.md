@@ -1,0 +1,13 @@
+# Architecture decision records
+
+The short decision table in `PROGRESS.md` (D1, D2, ...) is the index of every decision.
+A decision gets a full record here only when its reasons, alternatives or consequences need more
+than one table row. Each record names the PROGRESS.md decision it expands.
+
+- Copy `0000-template.md` to `NNNN-short-title.md`, using the next free number.
+- Status is one of: Proposed, Accepted, Superseded by NNNN.
+- Records are never deleted. A changed decision gets a new record that supersedes the old one.
+
+| ADR | Title | Decision | Status |
+|---|---|---|---|
+| [0001](0001-dev-toolchain.md) | Dev toolchain and repo conventions | D13 | Accepted |

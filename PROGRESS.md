@@ -59,10 +59,14 @@ files, so Claude Code can build them while Troy works on M5–M7.
 - [x] **Pre-M0: Architecture extract** (Claude, 2026-11-03). Output: `docs/ARCHITECTURE_EXTRACT.md`.
       It is read-only analysis of the lunar sim, and no code was written.
 
-- [ ] **M0: Repo scaffold** (Claude, after D10 and D11)
-      - `git init`, `.gitignore` (excluding `Jarvis/`, `__pycache__/`, `.venv/`), `requirements.txt`,
-        empty package folders.
-      - First commit on `main`. Work after that happens on branches.
+- [x] **M0: Repo scaffold** (Claude, after D11 and D13; branch `chore/scaffold`)
+      - `git init` and `.gitignore` (done under D11).
+      - `pyproject.toml` (tool config), `requirements-dev.txt` (exact pins), `CHANGELOG.md`,
+        `docs/adr/` (ADR 0001 records D13), `.github/workflows/ci.yml`.
+      - Empty packages `assets`, `model`, `control`, `runtime`, `output`; `results/`; a scaffold
+        test that every package imports.
+      - Local check 2026-11-04 (Python 3.14.3): ruff check, ruff format, mypy and pytest pass
+        (5 passed). CI is untested until Troy pushes. Merged to `main` 2026-11-04.
 
 - [ ] **M1: Spec before code** (Claude drafts, Troy approves; needs D1–D5)
       - `docs/SPEC.md` will cover:
