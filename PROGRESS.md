@@ -209,3 +209,7 @@ files, so Claude Code can build them while Troy works on M5–M7.
   of up to 62 mV. B-1, B-2 and B-4 are approved; B-3 and B-5 are open. Repo health after "Keep
   Downloaded": `git fsck --full` clean; ruff, mypy and pytest pass (5 passed). Markdown excluded from
   ruff.
+- 2026-11-04: B-3: the extraction script is in the repo, with SciPy as a tools-only dependency
+  (ADR 0003). B-5: the battery follows both OCV branches (SPEC §4.4 amended). Derived table at
+  `data/ocv/nmc_mj1_c25_rest_25c.csv` (20 rows, CC BY 4.0 attribution); it matches the earlier
+  verification.
