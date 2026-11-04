@@ -1,0 +1,65 @@
+# Project limitations
+
+This file lists what this **software simulation** does not model, or models with weak or unreachable
+sources. **Troy's rule (2026-11-04):** when a source is missing or unreachable, the gap is written
+here as a limitation. The value is not invented, and the gap is not hidden. The README (M9) copies
+this list.
+
+Each entry gives what the limitation is, why it exists, and what it affects. R#n is
+`docs/REFERENCES.md`, SZ#n is `docs/REFERENCES_SIZING.md`, and worksheet § refers to
+`docs/M2_CONFIG_WORKSHEET.md`.
+
+## Scope (by design, SPEC §1)
+
+- No generator, ATS, chiller plant or outdoor weather. One room and one cooling unit.
+- No harmonics, transients, voltage sag or swell, or voltage dynamics. Voltages are nominal constants.
+- No protection: breakers are drawn on the SLD but never trip.
+- No peak shaving. No standard was found (R#15).
+- No SoC estimation (EKF). The battery state is known exactly.
+- The thermal model is lumped (D12, Troy's file). It has no spatial temperature field, so the web
+  page shows no room heat map.
+
+## Electrical sources
+
+- **ANSI C84.1-2020:** 480Y/277 V and 208Y/120 V are confirmed in Table 1 of the **2006** edition.
+  The 2020 page was not checked against a licensed copy (worksheet §6.2 item 5).
+- **UPS efficiency** comes from a 400 V-class vendor datasheet (Eaton 93PS, SZ#24) used as a proxy
+  for a US 480 V unit (M2-a). The R#13 figures are 2005-era hardware and are cited as history only.
+- **UPS efficiency below 25 % load** is held at its 25 % value. No source found has lower points,
+  and the room idles at about 12.6 % of UPS rating (M2-b).
+- **Transformer loss:** DOE gives a minimum efficiency only at 35 % load (10 CFR 431.196(a)(2)). The
+  split into no-load and load losses is an assumption (M2-e).
+- **Rack PDU:** fixed self-consumption only (vendor, SZ#25). I²R loss is set to 0. PDU phase
+  balancing has no authoritative source (R#9).
+- **Top-of-rack switch:** constant power (vendor typical, SZ#28). Its power factor is an assumption.
+- **Battery** values (efficiency, minimum SoC, charge rate) come from trade press and vendor sources
+  only (SZ#13–18). No standard was read; IEEE 1184 is paywalled.
+
+## IT load
+
+- **Server power** is one SPECpower result (Dell R6715, 20250729-01531): a vendor-tuned Java
+  benchmark, not a real service workload.
+- **The benchmark ran with one PSU.** Real servers usually run 1+1. Wall power is kept as measured,
+  and the PSU split is for reporting only.
+- **The benchmark inlet was 27.8 °C** (above the A1 recommended 27 °C). Fan power at other inlet
+  temperatures is not modelled, so IT power may be slightly overstated at cooler inlets.
+- **Utilisation profiles** are synthetic, or a fleet trace scaled down to one room (an assumption).
+
+## Cooling
+
+- There are no published CRAH performance curves (REFERENCES §6). Fan power comes from the affinity
+  laws plus an assumption.
+- The **coast-down time constant** after power loss has no source (D20). It is never tuned.
+- The cooling capacity margin (1.25×) and the absence of N+1 are design assumptions
+  (`docs/SIZING.md`).
+
+## Standards status not verified
+
+- **ISO/IEC 30134-2** (PUE): a 2026 edition is reported, but iso.org could not be opened
+  (worksheet §6.2 item 3).
+- **LBNL-5763E** per-test shed percentages are only partly resolved (handoff, R#40).
+- **ASHRAE reference card:** values are cited individually; the card may not be reproduced.
+
+## Timing
+
+- **Soft real-time only.** The runner reports lateness and overruns. It makes no deadline guarantee.
