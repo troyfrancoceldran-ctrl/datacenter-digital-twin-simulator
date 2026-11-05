@@ -27,6 +27,6 @@ jobs:
       - name: Format check
         run: ruff format --check .
       - name: Type check
-        run: mypy config.py assets model control runtime output tests
+        run: mypy config.py schema.py bus.py engine.py scenarios.py assets model control runtime output tests
       - name: Tests
         run: pytest --cov --cov-report=term-missing

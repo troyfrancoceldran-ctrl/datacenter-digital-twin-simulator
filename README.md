@@ -88,6 +88,13 @@ an assumption in `config.py` is missing from this list.
 - The UPS charging rule is read as a share of the UPS rating, with straight lines between the
   brochure's points.
 
+**Model choices (definitions, not numbers)**
+- Phase current imbalance is the largest gap from the average line current, divided by that
+  average. This is the usual voltage-unbalance formula used for current; not checked against a
+  standard.
+- When the three phases are unequal, the transformer's load-dependent loss grows with the sum of
+  the squared line currents (resistive heating per phase). Its magnetising current is ignored.
+
 **Battery**
 - `CELL_R0_OHM` = 40 mΩ: the cell's internal resistance. The datasheet gives only an AC value,
   used here as DC. The real DC value is probably higher.
