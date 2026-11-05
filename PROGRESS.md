@@ -3,7 +3,7 @@
 Data center power/thermal digital twin: a **software simulation only**. It is not a real data center,
 not real telemetry and not a product. Nothing here runs on hardware.
 
-> **Status, 2026-11-05:** M0, M1 and M2 are merged to `main`. M3 (core skeleton) is next.
+> **Status, 2026-11-05:** M0–M3 are merged to `main`. Next: M4 (runner) or M5 (UPS).
 > Open decisions: D12 (thermal scheme, Troy) and D14 (optimizer scope, Troy).
 
 ## Working agreement
@@ -92,7 +92,7 @@ files, so Claude Code can build them while Troy works on M5–M7.
       - 2026-11-04: `config.py` complete on `feat/config-py` (C-1 to C-12 decided, worksheet
         §10-§11). Thermal parameters stay with Troy (D12). Merged to `main` 2026-11-04.
 
-- [ ] **M3: Core skeleton without UPS or thermal** (Claude)
+- [x] **M3: Core skeleton without UPS or thermal** (Claude)
       - `assets/base_asset.py`, `engine.py` (`step(dt_s)`, integer tick counter), `bus.py`,
         `assets/grid.py`, `assets/rack.py`, `assets/server.py`, `assets/pdu.py`,
         `output/sinks.py` (names per SPEC §1; `it_load.py` dropped 2026-11-05).
@@ -102,6 +102,7 @@ files, so Claude Code can build them while Troy works on M5–M7.
         two are ASSUMPTIONS listed in the README.
       - Conservation is checked on every tick at two or more step sizes.
       - `scenarios.py` runs a grid-only case.
+      - 2026-11-05: done on `feat/core-skeleton`. 159 tests pass (ruff, format, mypy clean).
 
 - [ ] **M4: Soft real-time runner** (Claude; needs D6, D7)
       - `runtime/clock.py`: `MonotonicClock` and `FakeClock`.
@@ -237,3 +238,9 @@ files, so Claude Code can build them while Troy works on M5–M7.
 - 2026-11-05: M3 started on `feat/core-skeleton`. Troy accepted the six M3 recommendations (no UPS
   in the skeleton, staged schema, SPEC file names, D3 amended for rack PDU loss, transformer
   Σ I² load loss, imbalance definition). SPEC §4.1, §4.3, §7 and INVARIANTS D3, G4 amended.
+- 2026-11-05: M3 done. One simulated day at 1 s (86 400 ticks) runs in about 14 s. IT demand is
+  8128-13 796 W, which matches hand arithmetic from config.py. Findings for later milestones:
+  - a 1 s day of JSONL is 218 MB, too large to commit; M4/W1 need decimated or summary output;
+  - mypy already fails on `tools/extract_ocv_fernando.py` on `main` (not in CI's paths);
+  - coverage now includes the root modules (Troy approved): 93 % total; `scenarios.main()` (the
+    command line) has no test yet.
