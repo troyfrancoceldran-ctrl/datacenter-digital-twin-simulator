@@ -64,6 +64,29 @@ class PduResult:
     q_in_var: float  # primary-side reactive power (magnetising Q ignored, SPEC §4.3)
 
 
+@dataclass(frozen=True)
+class BatteryView:
+    """What UPS dispatch may know about the battery (SPEC §4.5). DC terminal powers, W.
+
+    The two limits already include the SoC floor and full-charge gates, the cell current limits
+    and the charger rule (D28), so dispatch only has to respect them.
+    """
+
+    soc_frac: float
+    max_charge_power_w: float
+    max_discharge_power_w: float
+
+
+@dataclass(frozen=True)
+class DispatchResult:
+    """Dispatch decision for one tick, all DC powers in W and all >= 0 (SPEC §4.5)."""
+
+    p_rect_w: float
+    p_batt_charge_w: float
+    p_batt_discharge_w: float
+    p_unserved_dc_w: float
+
+
 # --- Contracts -----------------------------------------------------------------------------------
 
 
