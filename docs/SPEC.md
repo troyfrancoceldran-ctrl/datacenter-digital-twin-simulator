@@ -166,8 +166,10 @@ Physics code never converts to kWh or MWh. Every name carries its unit suffix.
 All symbols in *italics* become `config.py` constants at M2.
 
 ### 4.1 Grid (`assets/grid.py`)
-- `available(t_s) -> bool` reads a scripted outage schedule (a list of `[start_s, end_s)` windows).
-  It is pure.
+- `available_at(tick, dt_s) -> bool` reads a scripted outage schedule (a list of `[start_s, end_s)`
+  windows). It is pure. Window edges are converted to integer ticks, and an edge that does not land
+  on a tick boundary raises `ValueError`, so float time can never put an edge one tick off (E6).
+  (Amended 2026-11-05 from `available(t_s)`.)
 - Nominal voltage *V_LL_UTILITY*: proposed 480Y/277 V. The value must be confirmed against ANSI C84.1
   (R#6) at M2; until then it is UNVERIFIED. The voltage is constant, with no sag or swell (a stated
   limit).
@@ -241,7 +243,8 @@ The PDU has two stages, so the 3-phase step-down is visible in the output.
 - Racks are **single-phase, line-to-line at *V_LL_SECONDARY*** (proposed 208 V; D19, amended
   2026-11-04). Each rack is connected across one branch: AB, BC or CA. This matches the measured
   test voltage of the chosen server (SPECpower result 20250729-01531, 208 V).
-- Per branch b ∈ {AB, BC, CA}: `P_b = Σ P_served(racks on b)`, `Q_b` likewise,
+- Per branch b ∈ {AB, BC, CA}: `P_b = Σ (P_served + rack PDU loss)(racks on b)`, `Q_b = Σ Q_served`
+  (rack PDU loss is taken as resistive; amended 2026-11-05, INVARIANTS D3),
   `S_b = √(P_b² + Q_b²)`, and the branch current `I_b = S_b / V_LL_SECONDARY`, at angle
   `∠V_b − atan2(Q_b, P_b)`.
 - **Line currents** come from the branch currents by the phasor relation (Kirchhoff's current law
@@ -252,8 +255,13 @@ The PDU has two stages, so the 3-phase step-down is visible in the output.
 - **Neutral current:** with only line-to-line loads, no current flows in the neutral, so
   `i_neutral_a = 0`. It is still reported, and it becomes non-zero only if a line-to-neutral load is
   added later. A test checks that it is exactly 0 in v1 (INVARIANTS D3b).
-- Current imbalance: `max_k |I_k − I_avg| / I_avg` over the line currents. The definition needs a
-  source, or it will be an `# ASSUMPTION:`. PDU phase balancing has no authoritative source (R#9).
+- Current imbalance: `max_k |I_k − I_avg| / I_avg` over the line currents (0 when all are 0).
+  **ASSUMPTION (2026-11-05):** same form as the common voltage-unbalance definition; not checked
+  against a standard. PDU phase balancing has no authoritative source (R#9).
+- **Transformer load loss under unbalance (ASSUMPTION, 2026-11-05):** the load-dependent loss
+  scales with `Σ_k |I_line_k|²` on the secondary, normalised so a balanced unity-PF load at the DOE
+  reference point gives exactly *XFMR_EFF_AT_REF*. Primary currents are those of an ideal
+  transformer (no magnetising or loss current); magnetising Q is ignored (stated limit).
 - Rack PDU loss: *RACK_PDU_EFFICIENCY* (UNSOURCED, an `# ASSUMPTION:` unless a source is found).
 
 ### 4.4 UPS (`assets/ups.py`)
@@ -384,6 +392,11 @@ raises an error; it is never skipped silently).
 | Totals | `p_it_demand_w`, `p_it_served_w`, `p_shed_w`, `p_unserved_w` |
 | Cooling | `cooling_setpoint_c`, `q_removed_w`, `p_cooling_w` |
 | Thermal | `inlet_c`, `return_c`, plus any extra state keys Troy's model declares |
+
+**Staged schema (2026-11-05):** each milestone adds the keys of the assets it wires in. M3 (no
+UPS, cooling or thermal) records Time, Grid, Transformer, Rack PDUs, Totals and the rack keys
+except `shed` and `cap_w`, which arrive with the shedding controller. The full list lives in code
+(`schema.py`), and G4 checks the present keys against it.
 
 Energy totals, kWh, MWh and PUE are **not** in the record. `output/metrics.py` computes them from
 the record stream (D1). PUE is labelled "simulated PUE" and defined as in R#31 and R#32.

@@ -94,7 +94,12 @@ files, so Claude Code can build them while Troy works on M5–M7.
 
 - [ ] **M3: Core skeleton without UPS or thermal** (Claude)
       - `assets/base_asset.py`, `engine.py` (`step(dt_s)`, integer tick counter), `bus.py`,
-        `assets/grid.py`, `assets/it_load.py`, `assets/pdu.py`, `output/sinks.py`.
+        `assets/grid.py`, `assets/rack.py`, `assets/server.py`, `assets/pdu.py`,
+        `output/sinks.py` (names per SPEC §1; `it_load.py` dropped 2026-11-05).
+      - Decisions 2026-11-05: grid feeds the floor PDU directly until the UPS lands (M5); record
+        schema is staged per milestone; rack PDU loss is inside branch power (D3 amended);
+        transformer load loss scales with Σ I_line²; imbalance = max deviation / mean. The last
+        two are ASSUMPTIONS listed in the README.
       - Conservation is checked on every tick at two or more step sizes.
       - `scenarios.py` runs a grid-only case.
 
@@ -229,3 +234,6 @@ files, so Claude Code can build them while Troy works on M5–M7.
   is complete for M2; 42 tests pass.
 - 2026-11-05: Troy accepted D6 (never skip a tick, report lag), D7 (stdout summary plus JSONL)
   and D9 (re-derive lunar code, no copying). Merged branch `feat/config-py` deleted. M3 starts.
+- 2026-11-05: M3 started on `feat/core-skeleton`. Troy accepted the six M3 recommendations (no UPS
+  in the skeleton, staged schema, SPEC file names, D3 amended for rack PDU loss, transformer
+  Σ I² load loss, imbalance definition). SPEC §4.1, §4.3, §7 and INVARIANTS D3, G4 amended.

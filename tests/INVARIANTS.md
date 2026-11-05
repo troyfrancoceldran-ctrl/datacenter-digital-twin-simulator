@@ -62,8 +62,10 @@ Section numbers like "SPEC §5" refer to `docs/SPEC.md`.
 - D1. **DC link:** `p_rect + p_batt_discharge − p_batt_charge + p_unserved_dc = p_dc_demand`.
 - D2. **UPS:** `p_ups_in = p_ups_out + p_ups_loss + (charge drawn from the rectifier)`, with the
   battery terms on the DC side as in SPEC §4.4.
-- D3. **PDU chain:** `p_ups_out = Σ_branches p_br + p_xfmr_loss + p_pdu_loss`, and
-  `Σ_branches p_br = p_it_served`.
+- D3. **PDU chain:** `p_ups_out = Σ_branches p_br + p_xfmr_loss`, and
+  `Σ_branches p_br = p_it_served + p_pdu_loss`. (Amended 2026-11-05: the rack PDU loss flows
+  through its branch, so branch and line currents include it. In the M3 skeleton there is no UPS,
+  so `p_grid` takes the place of `p_ups_out`.)
 - D3a. **Transformer step-down:** with no loss, primary apparent power equals secondary apparent
   power. Balanced secondary currents scale to the primary by the voltage ratio. An unbalanced
   secondary gives unequal primary currents (the delta phasor relation).
@@ -108,8 +110,10 @@ Section numbers like "SPEC §5" refer to `docs/SPEC.md`.
 - G1. `t_s == tick * dt_s` exactly. Time is computed, never accumulated.
 - G2. Changing `dt_s` mid-run raises `ValueError`.
 - G3. A fresh engine with the same scenario, seed and `dt_s` produces an identical record stream.
-- G4. Every record has exactly the schema keys (SPEC §7). No key is missing and no extra key is
-  undeclared.
+- G4. Every record has exactly the keys the engine declares, and those keys are a subset of the
+  full SPEC §7 key list held in code. No key is missing and no extra key is undeclared.
+  (Amended 2026-11-05: the schema grows with each milestone; it reaches the full §7 list once the
+  UPS, cooling unit and thermal model are wired in.)
 - G5. A long run at a small `dt_s` streams to a sink and does not keep its history in memory.
 
 ## H. Soft real-time runner (M4)
