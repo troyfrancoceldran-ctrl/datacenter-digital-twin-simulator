@@ -3,8 +3,8 @@
 Data center power/thermal digital twin: a **software simulation only**. It is not a real data center,
 not real telemetry and not a product. Nothing here runs on hardware.
 
-> **Status, 2026-11-04:** M0 not started. The architecture extract is done
-> (`docs/ARCHITECTURE_EXTRACT.md`). Open decisions D1–D12 below block M1 onward.
+> **Status, 2026-11-05:** M0, M1 and M2 are merged to `main`. M3 (core skeleton) is next.
+> Open decisions: D12 (thermal scheme, Troy) and D14 (optimizer scope, Troy).
 
 ## Working agreement
 
@@ -39,10 +39,10 @@ Taken from `CLAUDE.md`. That file wins if the two ever disagree.
 | D4 | v1 asset scope | Grid, UPS, PDU, IT racks, one cooling unit. Generator, ATS, chiller and weather come later. Scale: one rack or server room (from the screenshot). | **ACCEPTED 2026-11-04** |
 | D5 | AC quantities? | Yes. The grid is 3-phase AC. | **ACCEPTED 2026-11-04**. Details are in D5a. |
 | D5a | AC model depth for v1 | Proposed: per-phase P and Q. Each rack is assigned to a phase, with a power factor per load. Outputs are line currents, phase imbalance and S. The UPS battery side is DC. Harmonics, transients and voltage dynamics are out of scope and stated as limits. | **ACCEPTED 2026-11-04**. Per-phase was chosen over balanced-only because rack-to-phase balancing is a real PDU concern. |
-| D6 | Runner overrun policy | Never skip a physics tick; catch up and report the lag. | OPEN |
-| D7 | Paced-runner output | stdout summary plus a CSV/JSONL file. A live stream comes later and would be a new dependency. | OPEN |
+| D6 | Runner overrun policy | Never skip a physics tick; catch up and report the lag. | **ACCEPTED 2026-11-05** |
+| D7 | Paced-runner output | stdout summary plus a CSV/JSONL file. A live stream comes later and would be a new dependency. | **ACCEPTED 2026-11-05**: stdout summary plus JSONL. |
 | D8 | SoC estimator (EKF) in scope? | Yes (Troy, 2026-11-04). A one-state EKF for the Li-ion UPS battery, re-derived from the lunar design (`estimator/include/ekf.hpp`: coulomb-count predict, OCV-voltage correct). The shedding controller acts on the **estimated** SoC. | **ACCEPTED 2026-11-04**. D8a: **NMC**. D8b: **pure Python**, standard library only, re-derived from the lunar `ekf.hpp`, with a header naming that file. D8c: **Troy writes it** (proposed path `estimation/ekf.py`; Troy adds it to the CLAUDE.md list himself; Claude Code writes only the spec header, stub and tests). D8d: sources being searched by Troy (Claude chat and Perplexity). |
-| D9 | Which lunar files may be copied (not just re-derived)? | Decide per file at each milestone. | OPEN |
+| D9 | Which lunar files may be copied (not just re-derived)? | Decide per file at each milestone. | **ACCEPTED 2026-11-05**: re-derive, do not copy. New files follow the lunar pattern and name the lunar file they re-derive from in their header. |
 | D10 | Dependencies | stdlib plus `pytest` only. matplotlib is asked about at M8. | Superseded by D13 |
 | D11 | Repo setup | `git init` here, with `Jarvis/` and `first_prompt_*.md` in `.gitignore` so the lunar copy is never committed. | **DONE 2026-11-04**: `git init` run, `.gitignore` verified (`git check-ignore -v Jarvis` → `.gitignore:2:Jarvis/`) |
 | D12 | Thermal integration scheme and the one-tick cooling lag | **Troy decides**, because it is his file. The spec will state the stability trap. | OPEN |
@@ -86,11 +86,11 @@ files, so Claude Code can build them while Troy works on M5–M7.
       - `tests/INVARIANTS.md` will list conservation, purity, "varies with input", boundaries,
         determinism, and pacing-independence.
 
-- [ ] **M2: Sourced config** (Troy chooses values; Claude finds candidate sources and drafts)
+- [x] **M2: Sourced config** (Troy chooses values; Claude finds candidate sources and drafts)
       - `config.py`: each constant gets a citation or `# ASSUMPTION:` with a reason.
       - The README assumption list starts here.
       - 2026-11-04: `config.py` complete on `feat/config-py` (C-1 to C-12 decided, worksheet
-        §10-§11). Thermal parameters stay with Troy (D12).
+        §10-§11). Thermal parameters stay with Troy (D12). Merged to `main` 2026-11-04.
 
 - [ ] **M3: Core skeleton without UPS or thermal** (Claude)
       - `assets/base_asset.py`, `engine.py` (`step(dt_s)`, integer tick counter), `bus.py`,
@@ -227,3 +227,5 @@ files, so Claude Code can build them while Troy works on M5–M7.
 - 2026-11-04: Troy approved all worksheet §11 values: Trane TR-COS-060-CW CRAH, coast-down τ = 10 s
   (Erden 2013 read; no direct source), shed thresholds, utilisation curve, R0, charge rule. `config.py`
   is complete for M2; 42 tests pass.
+- 2026-11-05: Troy accepted D6 (never skip a tick, report lag), D7 (stdout summary plus JSONL)
+  and D9 (re-derive lunar code, no copying). Merged branch `feat/config-py` deleted. M3 starts.
