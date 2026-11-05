@@ -79,9 +79,16 @@ def main() -> int:
     identical = len(hashes) == 1
     print(f"physics stream identical across all {len(runs)} runs: {identical}")
     (HERE / "summary.json").write_text(
-        json.dumps({"design": {"dt_s": DT_S, "n_ticks": N_TICKS, "repeats": REPEATS},
-                    "physics_identical_across_runs": identical, "runs": runs},
-                   indent=2, allow_nan=False) + "\n"  # fmt: skip
+        json.dumps(
+            {
+                "design": {"dt_s": DT_S, "n_ticks": N_TICKS, "repeats": REPEATS},
+                "physics_identical_across_runs": identical,
+                "runs": runs,
+            },
+            indent=2,
+            allow_nan=False,
+        )
+        + "\n"  # fmt: skip
     )
     return 0 if identical else 1
 
