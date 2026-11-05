@@ -321,6 +321,10 @@ OCV_TABLE_PATH: Final[str] = "data/ocv/nmc_mj1_c25_rest_25c.csv"
 # 15 percent of its total capacity" (SZ#15, trade press; checked 2026-11-04).
 BATT_SOC_MIN_FRAC: Final[float] = 0.15
 
+# ASSUMPTION: the battery starts full, because an online UPS keeps its battery charged in normal
+# use (D24). Starts on the charge branch of the OCV table.
+BATT_INITIAL_SOC_FRAC: Final[float] = 1.0
+
 # ASSUMPTION: 10 min of ride-through at peak IT load, inside the 5-15 min vendor and trade
 # ranges (SZ#8-SZ#11); no standard (docs/SIZING.md step 5).
 RIDE_THROUGH_S: Final[float] = 10 * SECONDS_PER_MINUTE

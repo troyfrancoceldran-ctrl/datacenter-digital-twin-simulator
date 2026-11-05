@@ -126,6 +126,10 @@ an assumption in `config.py` is missing from this list.
 - `CELL_R0_OHM` = 40 mΩ: the cell's internal resistance. The datasheet gives only an AC value,
   used here as DC. The real DC value is probably higher.
 - `CELL_R0_SENSITIVITY_FACTORS`: every battery result is also shown with double resistance.
+- `BATT_INITIAL_SOC_FRAC` = 100 %: the battery starts full, as a UPS battery normally is.
+- When the battery cannot carry the whole load, whole racks are switched off, lowest priority
+  first. Real systems may cut power more finely.
+- The UPS rectifier has no power limit in this model.
 
 **Load shedding and server load**
 - `SHED_AUX_SOC_FRAC` = 60 %, `CAP_NONCRIT_SOC_FRAC` = 45 %, `SHED_NONCRIT_SOC_FRAC` = 30 %: when

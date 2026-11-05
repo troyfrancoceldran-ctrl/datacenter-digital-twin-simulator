@@ -57,6 +57,13 @@ Taken from `CLAUDE.md`. That file wins if the two ever disagree.
 | D21 | Losses that heat the room | Transformer and rack PDU losses: yes. UPS losses: no (separate electrical room). | **ACCEPTED 2026-11-04** |
 | D22 | What the cooling controller sets | The CRAH supply-air setpoint, with rack inlet kept in the ASHRAE recommended envelope (REFERENCES #26). | **ACCEPTED 2026-11-04** |
 | D23 | Web page (an enhanced version of the lunar page) | The browser only displays; all physics stays in Python, so no JS physics port and no conformance drift. **v1 replay page** (after M8, static, hostable on GitHub Pages): live SVG SLD, 3-phase panel (bars, imbalance, neutral current, phasor diagram, primary vs secondary currents), rack elevation view, inlet temperature against the ASHRAE bands (no invented spatial heat map), source on hover from `config.py`, energy panel with simulated PUE. **v2 live page** (after M4): records streamed from the paced runner over `http.server`; what-if controls (outage, setpoint, utilisation, force shed) applied at tick boundaries and logged, so a run replays exactly; honest timing panel. **Later:** timeline and run comparison. | **ACCEPTED 2026-11-04**, including the what-if controls. Charts: uPlot, vendored and pinned, for time series only (ADR 0002). |
+| D24 | Battery state at t = 0 | Full: SoC 1.0, on the charge branch (`BATT_INITIAL_SOC_FRAC`). | **ACCEPTED 2026-11-05** (ASSUMPTION) |
+| D25 | OCV where a branch has no data | Use the other branch's measured value (discharge > 90 %, charge < 10 %); anything outside 0–100 % raises. | **ACCEPTED 2026-11-05** |
+| D26 | Parallel strings N_P | Computed in `sizing.py` from config (expected 6, worksheet §11.3; report and stop if not). `RIDE_THROUGH_S` becomes a checked minimum. | **ACCEPTED 2026-11-05** |
+| D27 | Battery state variable | SoC. `batt_energy_wh = E0 + ∫ OCV·I dt` so D5 closes; bounds in SoC (15–100 %). | **ACCEPTED 2026-11-05** |
+| D28 | Battery limits | Cell current limits × N_P, as power at the present voltage; charge also capped by the charger rule (C-12). The battery enforces its SoC gates. | **ACCEPTED 2026-11-05** |
+| D29 | Battery cannot cover the load | Drop whole racks, lowest tier first, until it fits; dropped demand is `p_unserved_w`. | **ACCEPTED 2026-11-05** (ASSUMPTION) |
+| D30 | Shedding controller timing | New milestone M5c, after the EKF (M5b), acting on estimated SoC. M5 drains to the floor with no early shedding. | **ACCEPTED 2026-11-05** |
 
 ## Milestones
 
@@ -123,6 +130,10 @@ files, so Claude Code can build them while Troy works on M5–M7.
       - A one-state EKF fed by a modelled battery instrument (current noise and fixed bias, voltage
         noise) and seeded per SPEC §9. The shedding controller acts on the estimated SoC.
       - Measured against true SoC across several seeds, with raw output under `results/`.
+
+- [ ] **M5c: Shedding controller** (Claude; after M5b; D30)
+      - `control/shedding.py`: tier thresholds, restore margin and dwell from config (SPEC §6),
+        acting on the EKF's estimated SoC.
 
 - [ ] **M6: Thermal model** (Claude writes the `model/thermal.py` spec, stub and tests; **Troy**
       implements it; needs D12)
@@ -254,3 +265,7 @@ files, so Claude Code can build them while Troy works on M5–M7.
   - surprises, reported and not "fixed": lateness is larger at 1x than at 10x, and compute per tick
     is 6-9x longer when paced. Causes UNVERIFIED. Troy may want a follow-up experiment.
   - matplotlib for result figures waits until M8 (Troy).
+- 2026-11-05: M5 started on `feat/ups`. Troy accepted D24–D30 (all recommended). SPEC §4.4, §4.5,
+  §5 and §7 and INVARIANTS C1, C2, D5, E1 amended. `BATT_INITIAL_SOC_FRAC` added to config.
+  Stated, not fixed: the rectifier is unlimited in v1 (ASSUMPTION); at peak load, load plus
+  recharge may exceed the 30 kW UPS rating; the M5 run will measure and report it.

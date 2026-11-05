@@ -271,9 +271,20 @@ The PDU has two stages, so the 3-phase step-down is visible in the output.
     (REFERENCES_SIZING row 24, vendor, 400 V class). R#13 is cited as history only. Below 25 % load,
     efficiency is held at its 25 % value (a stated limit).
 - Rectifier input power factor varies with load, interpolated from the same datasheet (M2-c).
-- Battery state: `energy_wh`. Bounds are *BATT_MIN_WH* ≤ `energy_wh` ≤ *BATT_CAPACITY_WH*.
-- Battery limits and efficiencies: charge and discharge power limits *BATT_MAX_CHARGE_W* and
-  *BATT_MAX_DISCHARGE_W*, and coulombic efficiencies *BATT_COULOMBIC_EFF_CHARGE* and
+- **Battery state (amended 2026-11-05, D27):** the state is SoC `z` (charge, not energy), plus the
+  active OCV branch. Bounds are `BATT_SOC_MIN_FRAC ≤ z ≤ 1`. The battery starts at
+  `BATT_INITIAL_SOC_FRAC` on the charge branch (D24).
+  - Reported energy: `batt_energy_wh = E0 + ∫ OCV_branch(z) · I dt`, with
+    `E0 = z0 · N_S · N_P · CELL_CAPACITY_AH · CELL_V_NOMINAL_V`. Only differences of this value
+    carry meaning; it closes the whole-system energy balance (INVARIANTS D5) exactly.
+  - Battery loss each tick: `I² · R0_pack · dt`, plus the coulombic loss on charge
+    `(1 − η_c) · OCV · I · dt`. Recorded as `p_batt_loss_w`.
+  - OCV and R0 are evaluated at the **start-of-tick** SoC (explicit update).
+- **Battery limits (amended 2026-11-05, D28):** cell current limits `CELL_I_MAX_DISCHARGE_A` and
+  `CELL_I_MAX_CHARGE_A`, times *N_P*, turned into terminal power limits each tick at the present
+  OCV and R0. The charge limit is also capped by the charger rule (C-12); the lower one wins. The
+  battery itself enforces the SoC floor and full charge (gates C1, C2). Efficiencies: coulombic
+  efficiencies *BATT_COULOMBIC_EFF_CHARGE* and
   *BATT_COULOMBIC_EFF_DISCHARGE* (amended 2026-11-04, C-7: these scale charge (Ah), not energy;
   energy loss comes from `I² · R0_pack`). Chemistry context is in R#11
   and R#12 (R#12 applies to lead-acid only).
@@ -281,10 +292,13 @@ The PDU has two stages, so the 3-phase step-down is visible in the output.
   - **Cells and pack:** a synthetic pack of LG INR18650MJ1 NMC cells, *N_S* (= `BATT_N_SERIES`,
     128, C-5) in series × *N_P* in
     parallel. *N_P* is sized by the cell's discharge-current limit, not by energy alone (B-4,
-    `docs/SIZING.md`).
+    `docs/SIZING.md`). **Computed in code (2026-11-05, D26):** `sizing.py` derives *N_P* from
+    config values; `RIDE_THROUGH_S` is a minimum a test checks, and the real runtime is reported.
   - **OCV from data:** pack OCV is `N_S · OCV_cell(z)`, with `OCV_cell` interpolated piecewise-linearly
     from `data/ocv/nmc_mj1_c25_rest_25c.csv` (Fernando et al. 2023, CC BY 4.0). There is no
-    extrapolation outside the measured SoC range of a branch; the boundary rule is set at M5.
+    extrapolation outside the measured SoC range of a branch. **Boundary rule (2026-11-05, D25):**
+    where a branch has no data (discharge above 90 % SoC, charge below 10 %), the other branch's
+    measured value is used; at 90 % the branches differ by 8 mV. Any SoC outside 0–100 % raises.
   - **Two branches (hysteresis, B-5):** the simulated battery uses the **discharge** branch while
     discharging and the **charge** branch while charging. At rest it keeps the branch of its last
     non-zero current. Switching instantly between branches is an `# ASSUMPTION:`; real hysteresis
@@ -301,8 +315,11 @@ The PDU has two stages, so the 3-phase step-down is visible in the output.
   defect (ARCHITECTURE_EXTRACT §3).
 
 ### 4.5 UPS dispatch (`assets/ups_dispatch.py`, **Troy**)
-- Interface only here. The full spec header goes in the stub at M5.
+- The full spec header is in the stub (M5, 2026-11-05). Summary here.
 - `dispatch(grid_available: bool, p_dc_demand_w: float, battery: BatteryView, dt_s: float) -> DispatchResult`
+- `BatteryView` (frozen) has `soc_frac`, `max_charge_power_w` and `max_discharge_power_w`. The two
+  limits are DC terminal powers that already include the SoC gates, the current limits and the
+  charger rule.
 - `DispatchResult` has the fields `p_rect_w ≥ 0`, `p_batt_charge_w ≥ 0`, `p_batt_discharge_w ≥ 0`
   and `p_unserved_dc_w ≥ 0`.
 - **Contract:**
@@ -310,7 +327,11 @@ The PDU has two stages, so the 3-phase step-down is visible in the output.
   - While the grid is out, `p_rect_w = 0`.
   - The battery does not charge and discharge in the same tick.
   - The battery limits are respected.
+  - While the grid is up, the battery does not discharge (no peak shaving, D2) and nothing is
+    unserved: the rectifier is unlimited in v1 (ASSUMPTION, 2026-11-05).
+  - `p_unserved_dc_w > 0` only when the demand exceeds `max_discharge_power_w` with the grid out.
   - The function is pure: it returns a decision, and the bus applies it.
+  - Troy chooses how much to charge while the grid is up, up to `max_charge_power_w`.
 
 ### 4.6 Cooling unit (`assets/cooling_unit.py`)
 - `operate(setpoint_c, return_air_c, powered: bool, t_s: float) -> (q_removed_w, p_electric_w)`.
@@ -353,7 +374,7 @@ not print.
 | 1 | Observe | Build a frozen `Observation`: `t_s`, grid availability at `t_s`, battery SoC, thermal state, last tick's per-rack served power, and the shed/cap state. |
 | 2 | Control | `shedding.decide(obs) -> {rack: Action}` and `cooling.setpoint(obs) -> setpoint_c`. Controllers return values and mutate nothing. The bus applies the actions. |
 | 3 | Demand | Each rack's `P_demand` and `Q_demand` at `t_s`, after shed and cap actions. |
-| 4 | Electrical | Per-phase sums → PDU loss → UPS output power → `p_dc_demand_w = P_ups_out / η_inv`, using the inverter share of η (exact split at M2) → **`ups_dispatch`** → battery `charge`/`discharge` → grid input power. If `p_unserved_dc_w > 0`, IT served power is reduced (by tier: section 6) and recorded as `p_unserved_w`. |
+| 4 | Electrical | Per-phase sums → PDU loss → UPS output power → `p_dc_demand_w = P_ups_out / η_inv`, using the inverter share of η (exact split at M2) → **`ups_dispatch`** → battery `charge`/`discharge` → grid input power. If `p_unserved_dc_w > 0`, whole racks are dropped in tier order, lowest tier first (AUXILIARY, NON_CRITICAL, then CRITICAL; within a tier, last in `config.RACKS` first), and step 4 is repeated until nothing is unserved; dropped demand is `p_unserved_w` (ASSUMPTION, D29, 2026-11-05). The battery is then charged or discharged once. |
 | 5 | Cooling | `cooling_unit.operate(setpoint_c, start-of-tick return_c, powered=grid_available, t_s)`. This uses the start-of-tick thermal state, which creates a **one-tick lag** (D12, Troy). During an outage, heat removal coasts down (D20). |
 | 6 | Thermal | `thermal.step(state, it_heat_w, q_removed_w, dt_s)`. `it_heat_w` is the IT served power plus the transformer and rack PDU losses (D21). |
 | 7 | Record | Build one flat `Record` (section 7). `tick += 1`. Return the record. |
@@ -385,7 +406,7 @@ raises an error; it is never skipped silently).
 |---|---|
 | Time | `tick`, `t_s` |
 | Grid | `grid_available`, `p_grid_w`, `q_grid_var`, `s_grid_va` |
-| UPS | `p_ups_in_w`, `p_ups_out_w`, `p_ups_loss_w`, `p_batt_charge_w`, `p_batt_discharge_w`, `batt_energy_wh`, `batt_soc_frac` |
+| UPS | `p_ups_in_w`, `p_ups_out_w`, `p_ups_loss_w`, `p_batt_charge_w`, `p_batt_discharge_w`, `p_batt_loss_w` (added 2026-11-05 for D5), `batt_energy_wh`, `batt_soc_frac` |
 | Transformer | `p_xfmr_loss_w`; primary line currents `i_pri_X_a` for X ∈ {a, b, c} |
 | Rack PDUs | `p_pdu_loss_w`; per branch X ∈ {ab, bc, ca}: `p_br_X_w`, `q_br_X_var`, `s_br_X_va`, `i_br_X_a`; secondary line currents `i_line_Y_a` for Y ∈ {a, b, c}; `i_neutral_a`; `i_imbalance_frac` |
 | Racks | per rack R (SLD tag): `rack:R:u_frac`, `rack:R:p_demand_w`, `rack:R:p_served_w`, `rack:R:q_served_var`, `rack:R:p_psu_loss_w`, `rack:R:p_nameplate_w`, `rack:R:shed`, `rack:R:cap_w` |
