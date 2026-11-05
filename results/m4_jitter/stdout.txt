@@ -1,0 +1,64 @@
+--- 1x, repeat 1
+SIMULATION ONLY. SOFT REAL-TIME PACING; NO DEADLINE GUARANTEE (Darwin 27.2.0, Python 3.14.3)
+  speed 1x, dt 0.1 s, 600 ticks, 60 s simulated in 59.902 s wall (achieved 1.00x)
+  overruns 0, late ticks 600
+  lateness p50 3.433 ms, p95 5.074 ms, p99 5.378 ms, max 13.027 ms
+  compute  p50 0.657 ms, p95 0.969 ms, max 7.458 ms
+  physics sha256 c84446b3942ce040089116c5b336dde90df3c54d07d6c19c6725a62ccb0727bb
+--- 10x, repeat 1
+SIMULATION ONLY. SOFT REAL-TIME PACING; NO DEADLINE GUARANTEE (Darwin 27.2.0, Python 3.14.3)
+  speed 10x, dt 0.1 s, 600 ticks, 60 s simulated in 5.993 s wall (achieved 10.01x)
+  overruns 0, late ticks 600
+  lateness p50 1.863 ms, p95 2.205 ms, p99 2.329 ms, max 2.527 ms
+  compute  p50 0.462 ms, p95 0.697 ms, max 5.331 ms
+  physics sha256 c84446b3942ce040089116c5b336dde90df3c54d07d6c19c6725a62ccb0727bb
+--- max, repeat 1
+SIMULATION ONLY. SOFT REAL-TIME PACING; NO DEADLINE GUARANTEE (Darwin 27.2.0, Python 3.14.3)
+  speed as fast as possible, dt 0.1 s, 600 ticks, 60 s simulated in 0.071 s wall (achieved 849.41x)
+  overruns 0, late ticks 0
+  lateness p50 n/a, p95 n/a, p99 n/a, max n/a
+  compute  p50 0.072 ms, p95 0.088 ms, max 0.430 ms
+  physics sha256 c84446b3942ce040089116c5b336dde90df3c54d07d6c19c6725a62ccb0727bb
+--- 1x, repeat 2
+SIMULATION ONLY. SOFT REAL-TIME PACING; NO DEADLINE GUARANTEE (Darwin 27.2.0, Python 3.14.3)
+  speed 1x, dt 0.1 s, 600 ticks, 60 s simulated in 59.901 s wall (achieved 1.00x)
+  overruns 0, late ticks 600
+  lateness p50 4.337 ms, p95 5.071 ms, p99 5.147 ms, max 7.011 ms
+  compute  p50 0.649 ms, p95 0.946 ms, max 2.248 ms
+  physics sha256 c84446b3942ce040089116c5b336dde90df3c54d07d6c19c6725a62ccb0727bb
+--- 10x, repeat 2
+SIMULATION ONLY. SOFT REAL-TIME PACING; NO DEADLINE GUARANTEE (Darwin 27.2.0, Python 3.14.3)
+  speed 10x, dt 0.1 s, 600 ticks, 60 s simulated in 5.991 s wall (achieved 10.01x)
+  overruns 1, late ticks 600
+  lateness p50 1.862 ms, p95 2.235 ms, p99 2.451 ms, max 18.674 ms
+  compute  p50 0.420 ms, p95 0.712 ms, max 5.790 ms
+  physics sha256 c84446b3942ce040089116c5b336dde90df3c54d07d6c19c6725a62ccb0727bb
+--- max, repeat 2
+SIMULATION ONLY. SOFT REAL-TIME PACING; NO DEADLINE GUARANTEE (Darwin 27.2.0, Python 3.14.3)
+  speed as fast as possible, dt 0.1 s, 600 ticks, 60 s simulated in 0.072 s wall (achieved 828.06x)
+  overruns 0, late ticks 0
+  lateness p50 n/a, p95 n/a, p99 n/a, max n/a
+  compute  p50 0.073 ms, p95 0.177 ms, max 0.449 ms
+  physics sha256 c84446b3942ce040089116c5b336dde90df3c54d07d6c19c6725a62ccb0727bb
+--- 1x, repeat 3
+SIMULATION ONLY. SOFT REAL-TIME PACING; NO DEADLINE GUARANTEE (Darwin 27.2.0, Python 3.14.3)
+  speed 1x, dt 0.1 s, 600 ticks, 60 s simulated in 59.903 s wall (achieved 1.00x)
+  overruns 0, late ticks 600
+  lateness p50 4.874 ms, p95 5.071 ms, p99 5.119 ms, max 13.368 ms
+  compute  p50 0.665 ms, p95 0.972 ms, max 2.126 ms
+  physics sha256 c84446b3942ce040089116c5b336dde90df3c54d07d6c19c6725a62ccb0727bb
+--- 10x, repeat 3
+SIMULATION ONLY. SOFT REAL-TIME PACING; NO DEADLINE GUARANTEE (Darwin 27.2.0, Python 3.14.3)
+  speed 10x, dt 0.1 s, 600 ticks, 60 s simulated in 5.992 s wall (achieved 10.01x)
+  overruns 0, late ticks 600
+  lateness p50 1.874 ms, p95 2.237 ms, p99 2.357 ms, max 4.874 ms
+  compute  p50 0.476 ms, p95 0.642 ms, max 5.186 ms
+  physics sha256 c84446b3942ce040089116c5b336dde90df3c54d07d6c19c6725a62ccb0727bb
+--- max, repeat 3
+SIMULATION ONLY. SOFT REAL-TIME PACING; NO DEADLINE GUARANTEE (Darwin 27.2.0, Python 3.14.3)
+  speed as fast as possible, dt 0.1 s, 600 ticks, 60 s simulated in 0.099 s wall (achieved 606.16x)
+  overruns 0, late ticks 0
+  lateness p50 n/a, p95 n/a, p99 n/a, max n/a
+  compute  p50 0.088 ms, p95 0.238 ms, max 1.538 ms
+  physics sha256 c84446b3942ce040089116c5b336dde90df3c54d07d6c19c6725a62ccb0727bb
+physics stream identical across all 9 runs: True
