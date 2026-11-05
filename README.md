@@ -4,8 +4,17 @@
 > on no hardware. "Digital twin" is used by analogy only, because no physical system or live data
 > feeds this model (see `docs/SPEC.md`).
 
-**Status: work in progress.** Planning and the specification are done. The simulation code is not
-written yet. Progress is tracked in [`PROGRESS.md`](PROGRESS.md).
+**Status: work in progress.** The power path runs from the grid through the transformer to the
+racks, with a paced runner. The UPS, battery, cooling and room temperature are not written yet.
+Progress is tracked in [`PROGRESS.md`](PROGRESS.md).
+
+## Try it
+
+- One simulated day, as fast as possible:
+  `python scenarios.py --out run.jsonl`
+- Ten simulated minutes, paced at 10x real time:
+  `python -m runtime.runner --speed 10 --duration 600 --out run.jsonl`
+- Long runs at a 1 s step write large files, so use a larger `--dt` for long runs.
 
 ## What it will simulate
 
@@ -34,6 +43,24 @@ written yet. Progress is tracked in [`PROGRESS.md`](PROGRESS.md).
 - Every number cites a source or is labelled as an assumption.
 - No claim of savings or accuracy unless it is measured in this repo.
 - Every result will be reproducible with one command.
+
+## Paced runs (soft real-time)
+
+The runner can play the simulation at real time, at 10x, or as fast as possible. It is **soft
+real-time: no deadline guarantee.** Measured on one Mac (macOS, Python 3.14), 600 ticks of
+0.1 s, 3 repeats per speed ([`results/m4_jitter/`](results/m4_jitter/)):
+
+| Speed | Time between ticks | Typical start delay (p50) | Worst start delay | Overruns |
+|---|---|---|---|---|
+| 1x | 100 ms | 3.4-4.9 ms | 13.4 ms | 0 in 3 runs |
+| 10x | 10 ms | 1.9 ms | 18.7 ms | 1 in 3 runs |
+| As fast as possible | none | n/a | n/a | n/a (606-849x real time) |
+
+- Every paced tick started a little late; the runner never skipped a tick and caught up after
+  the one overrun.
+- The physics output was identical in all 9 runs (same SHA-256), whatever the speed.
+- Reproduce: `.venv/bin/python results/m4_jitter/measure.py` (about 3.5 min). Numbers will differ
+  on another machine or under other load.
 
 ## Assumptions
 

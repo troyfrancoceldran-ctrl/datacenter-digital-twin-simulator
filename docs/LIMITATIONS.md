@@ -78,6 +78,12 @@ Each entry gives what the limitation is, why it exists, and what it affects. R#n
 ## Timing
 
 - **Soft real-time only.** The runner reports lateness and overruns. It makes no deadline guarantee.
+- **Every paced tick starts late** on the test Mac: about 3-5 ms at 1x and about 2 ms at 10x
+  (p50, `results/m4_jitter/`). Why it is larger at 1x is UNVERIFIED (likely OS sleep overshoot).
+- **Compute time per tick is 6-9x longer when paced** than when run flat out (p50 about 0.4-0.7 ms
+  vs 0.07 ms). The cause is UNVERIFIED (likely CPU power saving between sleeps).
+- **Timing results describe one machine.** They change with hardware, OS version and background
+  load; they are not a performance claim.
 
 ## Battery and estimator (added 2026-11-04)
 
