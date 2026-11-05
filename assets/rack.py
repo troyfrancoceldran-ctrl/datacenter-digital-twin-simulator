@@ -49,7 +49,10 @@ class Rack(Load):
         return self._tier
 
     def demand(self, t_s: float) -> LoadDemand:
-        u = self._utilisation(t_s)
+        return self.demand_at_utilisation(self._utilisation(t_s))
+
+    def demand_at_utilisation(self, u: float) -> LoadDemand:
+        """Demand at a given utilisation (used by sizing.py for the u = 1 peak)."""
         p = self._switch.p_w
         q = self._switch.q_var()
         psu_loss = 0.0

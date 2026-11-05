@@ -16,18 +16,26 @@ import math
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 import config as c
 import schema
+import sizing
+from assets import ups_dispatch
+from assets.battery import LiIonPack
 from assets.grid import Grid
+from assets.ocv import OcvTable
 from assets.pdu import FloorPdu, RackPdu, Transformer
 from assets.rack import Rack
 from assets.server import NetworkSwitchModel, PsuModel, ServerModel
+from assets.ups import Ups
 from assets.utilisation import DailyCosineProfile
 from engine import Engine, Scenario
 from output.sinks import JsonlSink, Sink
 
-__all__ = ["Scenario", "build_m3_grid_only", "run"]
+__all__ = ["Scenario", "build_m3_grid_only", "build_m5_room", "run"]
+
+ROOT = Path(__file__).resolve().parent
 
 SPECPOWER_RESULT_ID = "power_ssj2008-20250729-01531"  # R#19, the result config.SERVER_* cites
 
@@ -115,6 +123,49 @@ def racks() -> tuple[Rack, ...]:
     )
 
 
+def ocv_table() -> OcvTable:
+    return OcvTable.from_csv(ROOT / c.OCV_TABLE_PATH)
+
+
+def ups() -> Ups:
+    return Ups(
+        name=schema.SLD_UPS,
+        rated_w=c.UPS_RATED_W,
+        load_points_frac=c.UPS_LOAD_POINTS_FRAC,
+        eff_frac=c.UPS_EFF_FRAC,
+        input_pf=c.UPS_INPUT_PF,
+        inverter_eff_exponent=c.UPS_INVERTER_EFF_EXPONENT,
+        charge_load_points_frac=c.UPS_CHARGE_LOAD_POINTS_FRAC,
+        charge_power_frac=c.UPS_CHARGE_POWER_FRAC,
+    )
+
+
+def n_parallel() -> int:
+    """N_P computed from config (D26); never typed in."""
+    p_dc = sizing.peak_dc_power_w(racks(), floor_pdu(), ups())
+    return sizing.n_parallel_for(p_dc, sizing.cell_v_term_at_floor_v(ocv_table()))
+
+
+def battery_pack(n_parallel: int, initial_soc_frac: float, r0_factor: float = 1.0) -> LiIonPack:
+    """r0_factor is for the CELL_R0_SENSITIVITY_FACTORS runs only; 1.0 is the base case."""
+    return LiIonPack(
+        name=schema.SLD_BATTERY,
+        ocv=ocv_table(),
+        n_series=c.BATT_N_SERIES,
+        n_parallel=n_parallel,
+        cell_capacity_ah=c.CELL_CAPACITY_AH,
+        cell_v_nominal_v=c.CELL_V_NOMINAL_V,
+        cell_r0_ohm=c.CELL_R0_OHM * r0_factor,
+        cell_i_max_discharge_a=c.CELL_I_MAX_DISCHARGE_A,
+        cell_i_max_charge_a=c.CELL_I_MAX_CHARGE_A,
+        coulombic_eff_charge=c.BATT_COULOMBIC_EFF_CHARGE,
+        coulombic_eff_discharge=c.BATT_COULOMBIC_EFF_DISCHARGE,
+        soc_min_frac=c.BATT_SOC_MIN_FRAC,
+        initial_soc_frac=initial_soc_frac,
+        initial_branch="charge",  # D24: a full UPS battery was last charged
+    )
+
+
 # --- Scenarios ------------------------------------------------------------------------------------
 
 
@@ -124,6 +175,24 @@ def build_m3_grid_only(outages: Sequence[tuple[float, float]] = ()) -> Scenario:
         grid=Grid(name=schema.SLD_GRID, v_ll_v=c.V_LL_UTILITY_V, outages=outages),
         racks=racks(),
         floor_pdu=floor_pdu(),
+    )
+
+
+def build_m5_room(
+    outages: Sequence[tuple[float, float]] = (),
+    initial_soc_frac: float = c.BATT_INITIAL_SOC_FRAC,
+    r0_factor: float = 1.0,
+) -> Scenario:
+    """Grid -> UPS (Troy's dispatch) -> floor PDU -> racks. No cooling or thermal yet."""
+    return Scenario(
+        name="m5_room",
+        grid=Grid(name=schema.SLD_GRID, v_ll_v=c.V_LL_UTILITY_V, outages=outages),
+        racks=racks(),
+        floor_pdu=floor_pdu(),
+        ups=ups(),
+        battery=battery_pack(n_parallel(), initial_soc_frac, r0_factor),
+        dispatch=ups_dispatch.dispatch,
+        tier_order=c.TIER_ORDER,
     )
 
 
@@ -153,14 +222,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--dt", type=float, default=c.DT_S, help="time step, s")
     ap.add_argument("--duration", type=float, default=c.DAY_RUN_S, help="run length, s")
     ap.add_argument("--seed", type=int, default=c.MASTER_SEED)
+    ap.add_argument("--scenario", choices=("m3", "m5"), default="m3")
+    ap.add_argument(
+        "--outage", action="store_true", help="grid out from OUTAGE_START_S to OUTAGE_END_S"
+    )
     args = ap.parse_args(argv)
+    outages = ((c.OUTAGE_START_S, c.OUTAGE_END_S),) if args.outage else ()
+    scenario = build_m5_room(outages) if args.scenario == "m5" else build_m3_grid_only(outages)
     sink = JsonlSink(args.out)
     try:
-        s = run(build_m3_grid_only(), args.seed, args.dt, args.duration, sink)
+        s = run(scenario, args.seed, args.dt, args.duration, sink)
     finally:
         sink.close()
     print(
-        f"SIMULATION ONLY (M3 skeleton: no UPS, cooling or thermal model). "
+        f"SIMULATION ONLY (no cooling or thermal model yet). "
         f"{s.scenario}: {s.n_ticks} ticks of {s.dt_s:g} s, seed {s.seed} -> {args.out}"
     )
     return 0

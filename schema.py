@@ -13,6 +13,8 @@ New file; no lunar code. The lunar sim spells its keys inline in power_bus.py (A
 
 # --- SLD tags (SPEC §2a) -----------------------------------------------------------------------
 SLD_GRID = "UTIL-1"
+SLD_UPS = "UPS-1"
+SLD_BATTERY = "BAT-1"
 SLD_TRANSFORMER = "TX-1"
 SLD_FLOOR_PDU = "PDU-1"
 SLD_RPP = "RPP-1"
@@ -32,6 +34,7 @@ UPS_KEYS: tuple[str, ...] = (
     "p_ups_loss_w",
     "p_batt_charge_w",
     "p_batt_discharge_w",
+    "p_batt_loss_w",
     "batt_energy_wh",
     "batt_soc_frac",
 )
