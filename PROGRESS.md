@@ -3,7 +3,7 @@
 Data center power/thermal digital twin: a **software simulation only**. It is not a real data center,
 not real telemetry and not a product. Nothing here runs on hardware.
 
-> **Status, 2026-11-05:** M0–M3 are merged to `main`. Next: M4 (runner) or M5 (UPS).
+> **Status, 2026-11-05:** M0–M4 are merged to `main`. Next: M5 (UPS).
 > Open decisions: D12 (thermal scheme, Troy) and D14 (optimizer scope, Troy).
 
 ## Working agreement
@@ -104,13 +104,16 @@ files, so Claude Code can build them while Troy works on M5–M7.
       - `scenarios.py` runs a grid-only case.
       - 2026-11-05: done on `feat/core-skeleton`. 159 tests pass (ruff, format, mypy clean).
 
-- [ ] **M4: Soft real-time runner** (Claude; needs D6, D7)
+- [x] **M4: Soft real-time runner** (Claude; needs D6, D7)
       - `runtime/clock.py`: `MonotonicClock` and `FakeClock`.
       - `runtime/runner.py`: speed factor 1×, 10× and as fast as possible.
       - Reports jitter and overruns.
       - Test: the physics history is byte-identical at every speed.
       - The jitter measurement and its raw output are saved under `results/`, labelled "soft
         real-time, no deadline guarantee".
+      - 2026-11-05: done on `feat/runner`. 178 tests pass. Measurement in `results/m4_jitter/`
+        (3 repeats x 1x, 10x, max). Open follow-up (Troy, maybe): an experiment on start lateness,
+        e.g. a short spin-wait before each release, on its own branch.
 
 - [ ] **M5: UPS** (Claude writes `assets/ups.py` plus the `ups_dispatch.py` spec, stub and tests;
       **Troy** implements `ups_dispatch.py`; needs D2)
@@ -244,3 +247,10 @@ files, so Claude Code can build them while Troy works on M5–M7.
   - mypy already fails on `tools/extract_ocv_fernando.py` on `main` (not in CI's paths);
   - coverage now includes the root modules (Troy approved): 93 % total; `scenarios.main()` (the
     command line) has no test yet.
+- 2026-11-05: M4 done. Measured on this Mac (macOS, Python 3.14.3), 600 ticks of 0.1 s:
+  - physics stream identical in all 9 runs (SHA-256), so H1 holds on a real clock;
+  - every paced tick starts late: p50 3.4-4.9 ms at 1x, 1.9 ms at 10x; one overrun in 3 runs at
+    10x (18.7 ms late), caught up with no tick skipped (D6);
+  - surprises, reported and not "fixed": lateness is larger at 1x than at 10x, and compute per tick
+    is 6-9x longer when paced. Causes UNVERIFIED. Troy may want a follow-up experiment.
+  - matplotlib for result figures waits until M8 (Troy).
