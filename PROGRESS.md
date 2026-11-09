@@ -122,7 +122,7 @@ files, so Claude Code can build them while Troy works on M5–M7.
         (3 repeats x 1x, 10x, max). Open follow-up (Troy, maybe): an experiment on start lateness,
         e.g. a short spin-wait before each release, on its own branch.
 
-- [ ] **M5: UPS** (Claude writes `assets/ups.py` plus the `ups_dispatch.py` spec, stub and tests;
+- [x] **M5: UPS** (Claude writes `assets/ups.py` plus the `ups_dispatch.py` spec, stub and tests;
       **Troy** implements `ups_dispatch.py`; needs D2)
       - Adds a scripted grid-outage scenario.
 
@@ -130,6 +130,8 @@ files, so Claude Code can build them while Troy works on M5–M7.
       - A one-state EKF fed by a modelled battery instrument (current noise and fixed bias, voltage
         noise) and seeded per SPEC §9. The shedding controller acts on the estimated SoC.
       - Measured against true SoC across several seeds, with raw output under `results/`.
+      - 2026-11-09: `ekf.py` done by Troy (67 tests pass); instrument model added
+        (`assets/battery_instrument.py`). Open: D8d noise/tuning values, wiring, the seeded run.
 
 - [ ] **M5c: Shedding controller** (Claude; after M5b; D30)
       - `control/shedding.py`: tier thresholds, restore margin and dwell from config (SPEC §6),
@@ -275,3 +277,12 @@ files, so Claude Code can build them while Troy works on M5–M7.
   tick, so tier order buys about 1 s (M5c's job). M5b started on `feat/ekf`: `estimation/ekf.py`
   spec header and stub, `tests/test_ekf.py` (66 SKIP until Troy implements it),
   `OcvTable.points()` added. Constants for the filter wait for Troy's D8d sources.
+- 2026-11-09 (later): M5 closed. Troy capped grid-up charging at `UPS_DC_LIMIT_W` (DERIVED,
+  30.65 kW). Recharge run at peak load (`results/m5_recharge/`): rectifier peaks at 25.5 kW, under
+  the 30 kW rating; the cap never binds; full again after about 52 min. README M5 section added.
+  `feat/ups` merged to `main` and pushed by Claude with Troy's permission (CLAUDE.md amended);
+  CI passed on Python 3.12 and 3.14.
+- 2026-11-09 (later): M5b on `feat/ekf`. Troy implemented `estimation/ekf.py` (67 spec tests
+  pass). Claude added `assets/battery_instrument.py` (signed current with bias and noise, voltage
+  noise, seeded RNG; 12 tests), not yet wired into the engine. Noise and tuning values wait for
+  Troy's D8d sources. 664 tests pass.
