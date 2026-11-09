@@ -1,0 +1,68 @@
+[
+  {
+    "dt_s": 1.0,
+    "outage_start_s": 1800.0,
+    "full_load_ride_through_s": 3474.0,
+    "rack_drop_s_after_outage": {
+      "RACK-BC2": 3474.0,
+      "RACK-CA2": 3474.0,
+      "RACK-AB1": 3475.0,
+      "RACK-AB2": 3475.0,
+      "RACK-BC1": 3475.0,
+      "RACK-CA1": 3475.0
+    },
+    "all_racks_dropped_s_after_outage": 3475.0,
+    "soc_start": 0.9997765752807228,
+    "soc_end": 0.1500017953623042,
+    "soc_floor": 0.15,
+    "batt_delivered_wh": 8343.54404214436,
+    "batt_loss_wh": 282.60490048862107,
+    "it_served_during_outage_wh": 7955.302935218559,
+    "it_unserved_wh": 4352.111951320749,
+    "max_batt_discharge_w": 8763.5849349477
+  },
+  {
+    "dt_s": 10.0,
+    "outage_start_s": 1800.0,
+    "full_load_ride_through_s": 3470.0,
+    "rack_drop_s_after_outage": {
+      "RACK-AB2": 3470.0,
+      "RACK-BC2": 3470.0,
+      "RACK-CA2": 3470.0,
+      "RACK-AB1": 3480.0,
+      "RACK-BC1": 3480.0,
+      "RACK-CA1": 3480.0
+    },
+    "all_racks_dropped_s_after_outage": 3480.0,
+    "soc_start": 0.9977657528072287,
+    "soc_end": 0.15003936406006804,
+    "soc_floor": 0.15,
+    "batt_delivered_wh": 8346.085451130622,
+    "batt_loss_wh": 282.2754438638134,
+    "it_served_during_outage_wh": 7957.7604794309,
+    "it_unserved_wh": 4349.941573619239,
+    "max_batt_discharge_w": 8763.5849349477
+  },
+  {
+    "dt_s": 60.0,
+    "outage_start_s": 1800.0,
+    "full_load_ride_through_s": 3480.0,
+    "rack_drop_s_after_outage": {
+      "RACK-AB1": 3480.0,
+      "RACK-AB2": 3480.0,
+      "RACK-BC1": 3480.0,
+      "RACK-BC2": 3480.0,
+      "RACK-CA1": 3480.0,
+      "RACK-CA2": 3480.0
+    },
+    "all_racks_dropped_s_after_outage": 3480.0,
+    "soc_start": 0.9865945168433723,
+    "soc_end": 0.15012240139744884,
+    "soc_floor": 0.15,
+    "batt_delivered_wh": 8359.764120923614,
+    "batt_loss_wh": 281.9452953425593,
+    "it_served_during_outage_wh": 7968.901242623712,
+    "it_unserved_wh": 4340.401911526902,
+    "max_batt_discharge_w": 8763.5849349477
+  }
+]

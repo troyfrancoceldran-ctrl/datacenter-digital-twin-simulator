@@ -1,0 +1,3 @@
+SIMULATION ONLY (no cooling or thermal model yet). m5_room: 7200 ticks of 1 s, seed 1 -> results/m5_outage/raw/outage_dt1s.jsonl
+SIMULATION ONLY (no cooling or thermal model yet). m5_room: 720 ticks of 10 s, seed 1 -> results/m5_outage/raw/outage_dt10s.jsonl
+SIMULATION ONLY (no cooling or thermal model yet). m5_room: 120 ticks of 60 s, seed 1 -> results/m5_outage/raw/outage_dt60s.jsonl
