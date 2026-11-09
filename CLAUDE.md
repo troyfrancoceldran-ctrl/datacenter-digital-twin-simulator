@@ -38,7 +38,7 @@ server load, UPS/battery, PDU, and a cooling setpoint controller.
 
 ## Working rules
 - Work on a branch per task (e.g. feat/ups-model). Show the diff before committing. Do not
-  push, ever. Troy pushes.
+  push, ever. Troy pushes unless permitted, but always ask permission.
 - Small commits, one change each. Do not rewrite files you were not asked to touch.
 - Save measurement scripts and their raw output under results/ and commit them with the
   claim they support.
