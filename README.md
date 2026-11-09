@@ -204,5 +204,5 @@ Where each value comes from: [`docs/M2_CONFIG_WORKSHEET.md`](docs/M2_CONFIG_WORK
 
 ## Who wrote what and AI use
 
-- I made every design decision, project idea(extended from my lunar microgrid simulation), approving config.py values, and writing dispatch() function and its charging rule. I will also write the estimation/ekf,thermal model, and control systems program. 
+- I made every design decision, project idea(extended from my lunar microgrid simulation), approving config.py values, and writing dispatch() function and its charging rule. I also wrote the estimation/ekf,thermal model, and control systems program. 
 - The rest of the components(program) and markdown file are written by Claude Code (Anthropic)
