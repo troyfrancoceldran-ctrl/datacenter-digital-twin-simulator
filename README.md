@@ -125,7 +125,9 @@ an assumption in `config.py` is missing from this list.
 - `DAY_RUN_S` = 24 h: one normal day of server load.
 - `OUTAGE_RUN_S` = 2 h and `OUTAGE_START_S` = 30 min: the grid fails after 30 min and stays out
   longer than the battery lasts.
-- `MASTER_SEED` = 1: only makes runs repeatable. Results are always reported over several seeds.
+- `MASTER_SEED` = 1: only makes runs repeatable. Nothing random is simulated yet, so the seed
+  does not change current results. Once sensor noise is added (M5b), results will be reported
+  over several seeds.
 
 **Room layout**
 - `RACKS`: 6 racks, 2 on each pair of phases, with 10, 8 or 6 servers. The uneven split makes the
@@ -202,4 +204,5 @@ Where each value comes from: [`docs/M2_CONFIG_WORKSHEET.md`](docs/M2_CONFIG_WORK
 
 ## Who wrote what and AI use
 
-- To be written by Troy, in his own words.
+- I made every design decision, project idea(extended from my lunar microgrid simulation), approving config.py values, and writing dispatch() function and its charging rule. I will also write the estimation/ekf,thermal model, and control systems program. 
+- The rest of the components(program) and markdown file are written by Claude Code (Anthropic)
