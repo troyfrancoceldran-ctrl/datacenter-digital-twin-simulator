@@ -17,8 +17,8 @@ WHAT IT DOES
 SIGNS AND UNITS
 ------------------------------------------------------------------------------------------------
     current_a    pack current in A, POSITIVE = DISCHARGING, negative = charging (as in the lunar
-                 filter). [NEW] The simulated battery reports a magnitude plus a direction; the
-                 instrument model (M5b, Claude's file) turns that into this signed current.
+                filter). [NEW] The simulated battery reports a magnitude plus a direction; the
+                instrument model (M5b, Claude's file) turns that into this signed current.
     voltage_v    pack terminal voltage in V (128 cells in series, not one cell).
     dt_s         seconds since the previous update, > 0. The engine's step (1, 10 or 60 s).
     z            fraction 0..1 (not percent).
@@ -84,17 +84,24 @@ TUNING (Troy's choice, recorded here and in config.py with a source or # ASSUMPT
     var0           prior variance of z: how unsure the starting guess is.
     q_proc_per_s   how much to distrust coulomb counting, per second.
     r_meas         how much to distrust the voltmeter, V^2. A starting point is the instrument's
-                   voltage noise squared, but that is a belief, not a measurement.
+                voltage noise squared, but that is a belief, not a measurement.
     branch         which OCV branch the filter uses (trap 8).
     No tuning to hit a target error: choose, run several seeds, then report (CLAUDE.md rule 2).
 """
 
-from assets.ocv import OcvTable
+import math as mt
+
+from assets.ocv import BRANCHES, OcvTable
 
 
 def docv_dsoc(ocv: OcvTable, branch: str, n_series: int, soc_frac: float) -> float:
-    """H: d(pack OCV)/d(SoC) in V per unit SoC on ``branch`` at ``soc_frac`` (traps 1-3)."""
-    raise NotImplementedError("estimation/ekf.py: Troy writes this (CLAUDE.md)")
+    lo, hi = ocv.soc_range(branch)
+    if not (lo <= soc_frac <= hi):
+        branch = BRANCHES[1 - BRANCHES.index(branch)]  # the other branch (borrow rule)
+    s, v = ocv.points(branch)
+
+    i = len(s) - 2 if soc_frac >= s[-1] else max(k for k in range(len(s) - 1) if s[k] <= soc_frac)
+    return n_series * (v[i + 1] - v[i]) / (s[i + 1] - s[i])
 
 
 class Ekf:
@@ -112,23 +119,63 @@ class Ekf:
         q_proc_per_s: float,
         r_meas: float,
     ) -> None:
-        """Raise ValueError if: branch unknown; n_series < 1; capacity_ah, r_meas <= 0;
-        r0_ohm, var0, q_proc_per_s < 0; an efficiency outside (0, 1]; soc0 outside [0, 1]."""
-        raise NotImplementedError("estimation/ekf.py: Troy writes this (CLAUDE.md)")
+        if branch not in BRANCHES:
+            raise ValueError(f"unknown branch {branch!r}")
+        if n_series < 1:
+            raise ValueError(f"n_series must be >= 1, got {n_series}")
+        if capacity_ah <= 0 or r_meas <= 0:
+            raise ValueError("capacity_ah and r_meas must be > 0")
+        if r0_ohm < 0 or var0 < 0 or q_proc_per_s < 0:
+            raise ValueError("r0_ohm, var0 and q_proc_per_s must be >= 0")
+        if not (0 < eta_charge <= 1 and 0 < eta_discharge <= 1):
+            raise ValueError("efficiencies must be in (0, 1]")
+        if not 0 <= soc0 <= 1:
+            raise ValueError(f"soc0 must be in [0, 1], got {soc0}")
+
+        self._ocv = ocv
+        self._z = soc0
+        self._p = var0
+        self._k = 0.0
+        self._n_s = n_series
+        self.capacity_ah = capacity_ah
+        self.r0_ohm = r0_ohm
+        self.q_proc_per_s = q_proc_per_s
+        self.r_meas = r_meas
+        self.eta_discharge = eta_discharge
+        self.eta_charge = eta_charge
+        self._branch = branch
 
     @property
     def soc(self) -> float:
-        raise NotImplementedError("estimation/ekf.py: Troy writes this (CLAUDE.md)")
+        return self._z
 
     @property
     def variance(self) -> float:
-        raise NotImplementedError("estimation/ekf.py: Troy writes this (CLAUDE.md)")
+        return self._p
 
     @property
     def gain(self) -> float:
-        """K from the last update; 0.0 before the first."""
-        raise NotImplementedError("estimation/ekf.py: Troy writes this (CLAUDE.md)")
+        return self._k
 
     def update(self, current_a: float, voltage_v: float, dt_s: float) -> float:
-        """One predict/correct cycle. Returns the new SoC estimate."""
-        raise NotImplementedError("estimation/ekf.py: Troy writes this (CLAUDE.md)")
+        if (
+            not (mt.isfinite(current_a) and mt.isfinite(voltage_v) and mt.isfinite(dt_s))
+            or dt_s <= 0
+        ):
+            raise ValueError("...")
+
+        # predict
+        dz = current_a * dt_s / (3600 * self.capacity_ah)
+        z_p = (
+            self._z - dz / self.eta_discharge if current_a >= 0 else self._z - self.eta_charge * dz
+        )
+        z_p = min(max(z_p, 0.0), 1.0)
+        p_p = self._p + self.q_proc_per_s * dt_s
+
+        # correct (at z_p)
+        h = docv_dsoc(self._ocv, self._branch, self._n_s, z_p)
+        v_pred = self._n_s * self._ocv.ocv_v(self._branch, z_p) - current_a * self.r0_ohm
+        self._k = p_p * h / (h * h * p_p + self.r_meas)
+        self._z = min(max(z_p + self._k * (voltage_v - v_pred), 0.0), 1.0)
+        self._p = (1 - self._k * h) * p_p
+        return self._z
