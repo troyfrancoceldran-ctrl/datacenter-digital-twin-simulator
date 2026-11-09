@@ -21,10 +21,13 @@ def _close(a: float, b: float, rel: float = 1e-9) -> bool:
     return math.isclose(a, b, rel_tol=rel, abs_tol=1e-6)
 
 
-def _e0_wh() -> float:
+def _pack_nominal_wh() -> float:
     n_p = scenarios.n_parallel()
-    v_nom_wh = c.BATT_N_SERIES * n_p * c.CELL_CAPACITY_AH * c.CELL_V_NOMINAL_V
-    return c.BATT_INITIAL_SOC_FRAC * v_nom_wh
+    return c.BATT_N_SERIES * n_p * c.CELL_CAPACITY_AH * c.CELL_V_NOMINAL_V
+
+
+def _e0_wh() -> float:
+    return c.BATT_INITIAL_SOC_FRAC * _pack_nominal_wh()
 
 
 def test_d2_ups_balance_every_tick(m5_outage_run: Run) -> None:
@@ -100,8 +103,17 @@ def test_e4_outage_grid_zero_battery_carries_load(m5_outage_run: Run) -> None:
 
 
 def test_battery_reaches_floor_and_load_is_dropped(m5_outage_run: Run) -> None:
-    _, recs = m5_outage_run
-    assert recs[-1]["batt_soc_frac"] == pytest.approx(c.BATT_SOC_MIN_FRAC, abs=1e-12)
+    # Racks drop whole (D29), so the battery stops once even the smallest rack no longer fits in
+    # one tick: it ends at or just above the floor (measured 2026-11-09: +0.004 % SoC at 10 s,
+    # +0.012 % at 60 s).
+    # Bound: leftover energy < smallest rack demand x dt. Nominal-V and AC-side demand both make
+    # this check stricter than the true limit, not looser.
+    dt_s, recs = m5_outage_run
+    last = recs[-1]
+    smallest_rack_w = min(last[rack_key(t, "p_demand_w")] for t in RACK_TAGS)
+    stranded_wh = (last["batt_soc_frac"] - c.BATT_SOC_MIN_FRAC) * _pack_nominal_wh()
+    assert last["batt_soc_frac"] >= c.BATT_SOC_MIN_FRAC
+    assert stranded_wh < smallest_rack_w * dt_s * WH_PER_WS
     assert any(r["p_unserved_w"] > 0 for r in recs)
 
 
