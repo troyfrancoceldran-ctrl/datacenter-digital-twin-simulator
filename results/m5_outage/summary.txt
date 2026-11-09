@@ -1,0 +1,7 @@
+SIMULATION ONLY. M5 outage, grid lost at 30 min and not restored, seed 1.
+dt=1s  full-load ride-through 57.9 min  all racks off 57.9 min  SoC 0.9998 -> 0.150002  battery out 8344 Wh, loss 282.6 Wh  IT unserved 4352 Wh
+        drop order (s after outage): {'RACK-BC2': 3474.0, 'RACK-CA2': 3474.0, 'RACK-AB1': 3475.0, 'RACK-AB2': 3475.0, 'RACK-BC1': 3475.0, 'RACK-CA1': 3475.0}
+dt=10s  full-load ride-through 57.8 min  all racks off 58.0 min  SoC 0.9978 -> 0.150039  battery out 8346 Wh, loss 282.3 Wh  IT unserved 4350 Wh
+        drop order (s after outage): {'RACK-AB2': 3470.0, 'RACK-BC2': 3470.0, 'RACK-CA2': 3470.0, 'RACK-AB1': 3480.0, 'RACK-BC1': 3480.0, 'RACK-CA1': 3480.0}
+dt=60s  full-load ride-through 58.0 min  all racks off 58.0 min  SoC 0.9866 -> 0.150122  battery out 8360 Wh, loss 281.9 Wh  IT unserved 4340 Wh
+        drop order (s after outage): {'RACK-AB1': 3480.0, 'RACK-AB2': 3480.0, 'RACK-BC1': 3480.0, 'RACK-BC2': 3480.0, 'RACK-CA1': 3480.0, 'RACK-CA2': 3480.0}

@@ -1,0 +1,28 @@
+[
+  {
+    "dt_s": 10.0,
+    "soc_when_grid_returns": 0.1527160349503892,
+    "peak_rectifier_dc_w": 25543.654530963002,
+    "ups_dc_limit_w": 30650.566104155714,
+    "ups_rated_w": 30000.0,
+    "ticks_cap_binds": 0,
+    "peak_ups_out_w": 14092.03747942267,
+    "peak_charge_w": 11224.63716756789,
+    "peak_grid_in_w": 26088.14072279862,
+    "full_after_grid_return_s": 3150.0,
+    "soc_end": 1.0
+  },
+  {
+    "dt_s": 60.0,
+    "soc_when_grid_returns": 0.16628975453946887,
+    "peak_rectifier_dc_w": 25488.16474998952,
+    "ups_dc_limit_w": 30650.566104155714,
+    "ups_rated_w": 30000.0,
+    "ticks_cap_binds": 0,
+    "peak_ups_out_w": 14092.03747942267,
+    "peak_charge_w": 11165.505969874814,
+    "peak_grid_in_w": 26031.40295007118,
+    "full_after_grid_return_s": 3120.0,
+    "soc_end": 1.0
+  }
+]

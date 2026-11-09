@@ -258,6 +258,15 @@ UPS_CHARGE_LOAD_POINTS_FRAC: Final[tuple[float, ...]] = (0.0, 0.40, 1.00)
 # points above (C-12). The cell 1C limit (CELL_I_MAX_CHARGE_A) also applies; the lower one wins.
 UPS_CHARGE_POWER_FRAC: Final[tuple[float, ...]] = (0.80, 0.80, 0.20)
 
+# DERIVED: DC power the inverter draws at rated output (UPS_RATED_W / eta_inv at 100 % load, with
+# the C-11 split). Troy's dispatch caps rectifier DC at this, so load plus recharge never asks the
+# rectifier for more than full-load inverter power (Troy's choice, 2026-11-09).
+UPS_DC_LIMIT_W: Final[float] = (
+    UPS_RATED_W
+    / UPS_EFF_FRAC[UPS_LOAD_POINTS_FRAC.index(max(UPS_LOAD_POINTS_FRAC))]
+    ** UPS_INVERTER_EFF_EXPONENT
+)
+
 
 # --- Battery: synthetic pack of LG INR18650MJ1 NMC cells (D8a, B-1, B-4) -----------------------
 # Cell values: LG Chem "Product Specification INR18650 MJ1 3500mAh", LRB-PS-CY3450_MJ1 Rev. 1,
@@ -320,6 +329,10 @@ OCV_TABLE_PATH: Final[str] = "data/ocv/nmc_mj1_c25_rest_25c.csv"
 # SOURCE: Tech Briefs, "VRLA vs. Li-ion batteries": "A Li-ion battery can be discharged down to
 # 15 percent of its total capacity" (SZ#15, trade press; checked 2026-11-04).
 BATT_SOC_MIN_FRAC: Final[float] = 0.15
+
+# ASSUMPTION: the battery starts full, because an online UPS keeps its battery charged in normal
+# use (D24). Starts on the charge branch of the OCV table.
+BATT_INITIAL_SOC_FRAC: Final[float] = 1.0
 
 # ASSUMPTION: 10 min of ride-through at peak IT load, inside the 5-15 min vendor and trade
 # ranges (SZ#8-SZ#11); no standard (docs/SIZING.md step 5).

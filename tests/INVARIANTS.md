@@ -51,10 +51,11 @@ Section numbers like "SPEC §5" refer to `docs/SPEC.md`.
 
 ## C. Gate, not clamp
 
-- C1. A battery at `BATT_MIN_WH` delivers 0, and the **energy-limit** branch is the reason (not the
-  power limit).
-- C2. A battery at its charge limit absorbs at most `BATT_MAX_CHARGE_W`, and the power-limit
-  branch ran.
+- C1. A battery at `BATT_SOC_MIN_FRAC` delivers 0, and the **SoC-floor** branch is the reason (not
+  the current limit). (Restated in SoC, 2026-11-05.)
+- C2. A battery asked to charge above its limit absorbs at most its charge limit, and the
+  limiting branch (cell current or charger rule) is the reason; at SoC 1 it absorbs 0 and
+  full charge is the reason.
 - C3. CRAH capacity: when `q` hits `CRAH_CAPACITY_W`, the capacity branch is the reason.
 
 ## D. Conservation (every tick of a full run, at two or more `dt_s` values)
@@ -76,13 +77,14 @@ Section numbers like "SPEC §5" refer to `docs/SPEC.md`.
   Wall power is identical with and without the PSU model attached.
 - D4. **IT accounting:** `p_it_demand = p_it_served + p_shed + p_unserved`. Every term is ≥ 0.
 - D5. **Whole system, energy over a run:** `E_grid = E_it + E_cooling + E_losses + ΔE_batt_stored
-  + E_batt_losses`. Computed in Wh within a stated floating-point tolerance.
+  + E_batt_losses`, with `E_batt_losses` from `p_batt_loss_w`. Computed in Wh within a stated
+  floating-point tolerance.
 - D6. **Thermal steady state** (Troy's model): with constant inputs, the state settles where heat
   in equals heat removed.
 
 ## E. Boundaries
 
-- E1. `BATT_MIN_WH ≤ batt_energy_wh ≤ BATT_CAPACITY_WH` and `0 ≤ batt_soc_frac ≤ 1` on every tick.
+- E1. `BATT_SOC_MIN_FRAC ≤ batt_soc_frac ≤ 1` on every tick (restated in SoC, 2026-11-05).
 - E2. The battery never charges and discharges in the same tick.
 - E3. `S ≥ |P|` and `S ≥ |Q|` per branch. All currents are ≥ 0, and `i_imbalance_frac` is ≥ 0.
 - E4. During an outage, `p_grid_w = 0` and `p_rect_w = 0`. If cooling is not on the UPS (D20),

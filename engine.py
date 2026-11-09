@@ -19,8 +19,10 @@ from dataclasses import dataclass
 
 import schema
 from assets.base_asset import Load, PowerSource
+from assets.battery import LiIonPack
 from assets.pdu import FloorPdu
-from bus import Bus, Record
+from assets.ups import Ups
+from bus import Bus, DispatchFn, Record
 
 
 def derive_seed(master_seed: int, component: str) -> int:
@@ -36,13 +38,25 @@ class Scenario:
     grid: PowerSource
     racks: Sequence[Load]
     floor_pdu: FloorPdu
+    ups: Ups | None = None
+    battery: LiIonPack | None = None
+    dispatch: DispatchFn | None = None
+    tier_order: Sequence[str] = ()
 
 
 class Engine:
     def __init__(self, scenario: Scenario, seed: int) -> None:
         self._scenario = scenario
         self._seed = seed
-        self._bus = Bus(scenario.grid, scenario.racks, scenario.floor_pdu)
+        self._bus = Bus(
+            scenario.grid,
+            scenario.racks,
+            scenario.floor_pdu,
+            ups=scenario.ups,
+            battery=scenario.battery,
+            dispatch=scenario.dispatch,
+            tier_order=scenario.tier_order,
+        )
         self._tick = 0
         self._dt_s: float | None = None
 

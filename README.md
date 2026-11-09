@@ -4,9 +4,10 @@
 > on no hardware. "Digital twin" is used by analogy only, because no physical system or live data
 > feeds this model (see `docs/SPEC.md`).
 
-**Status: work in progress.** The power path runs from the grid through the transformer to the
-racks, with a paced runner. The UPS, battery, cooling and room temperature are not written yet.
-Progress is tracked in [`PROGRESS.md`](PROGRESS.md).
+**Status: work in progress.** The power path runs from the grid through the UPS (with its Li-ion
+battery) and the transformer to the racks, with a paced runner. The battery estimator, early load
+shedding, cooling and room temperature are not written yet. Progress is tracked in
+[`PROGRESS.md`](PROGRESS.md).
 
 ## Try it
 
@@ -62,6 +63,57 @@ real-time: no deadline guarantee.** Measured on one Mac (macOS, Python 3.14), 60
 - Reproduce: `.venv/bin/python results/m4_jitter/measure.py` (about 3.5 min). Numbers will differ
   on another machine or under other load.
 
+## UPS and battery (simulation results, M5)
+
+What the simulated UPS does:
+- While the grid is up, the rectifier feeds the servers and recharges the battery.
+- When the grid fails, the battery takes over with no gap (an "online" UPS).
+- When the battery can no longer carry everything, whole racks are switched off, lowest priority
+  first.
+- The rule that splits power between servers and battery is Troy's code
+  ([`assets/ups_dispatch.py`](assets/ups_dispatch.py)).
+
+No figures yet: plotting is added at milestone M8. Every number below comes from the files in
+`results/`. These runs use no randomness, so the seed does not change them.
+
+**Grid failure, never restored** (grid lost at 30 min; [`results/m5_outage/`](results/m5_outage/))
+
+| Time step | Battery carries full load for | All racks off at | Battery left at the end |
+|---|---|---|---|
+| 1 s | 57.9 min | 57.9 min | 15.0002 % |
+| 10 s | 57.8 min | 58.0 min | 15.0039 % |
+| 60 s | 58.0 min | 58.0 min | 15.0122 % |
+
+- About 58 min of backup at the night-time load of this made-up room. The size comes from
+  [`docs/SIZING.md`](docs/SIZING.md); nothing was tuned to reach it.
+- The battery stops at its 15 % floor, as designed.
+- **Finding:** the priority order buys almost nothing. Low-priority racks go off only about
+  1 second before the critical ones, because racks are cut only once the battery is already empty.
+  Cutting low-priority racks early is the next milestone (M5c).
+- Reproduce: see the command at the top of
+  [`results/m5_outage/summarize.py`](results/m5_outage/summarize.py).
+
+**Grid returns at peak load with an empty battery** (grid out 13:00–14:00;
+[`results/m5_recharge/`](results/m5_recharge/))
+
+| Time step | Battery when grid returns | Peak power through the rectifier | Back to full after |
+|---|---|---|---|
+| 10 s | 15.3 % | 25.5 kW | 52.5 min |
+| 60 s | 16.6 % | 25.5 kW | 52.0 min |
+
+- Servers plus recharging peak at about 25.5 kW, below the UPS's 30 kW rating.
+- Troy's charging cap (30.65 kW) never had to act in this run.
+- What limits charging to about 11 kW is probably the cells' charge-current limit. Not checked
+  (UNVERIFIED).
+- Reproduce: `.venv/bin/python results/m5_recharge/measure.py`
+
+**Limits of these results**
+- One made-up room, one battery design, one load curve. Not a real UPS or real data.
+- The battery resistance is a rough value (see `CELL_R0_OHM` below). Runs with double resistance
+  are planned but not done yet.
+- The battery's charge is known exactly here. A real UPS has to estimate it; that estimator is
+  milestone M5b.
+
 ## Assumptions
 
 Every number in [`config.py`](config.py) cites a source or is listed here. These are choices made
@@ -73,7 +125,9 @@ an assumption in `config.py` is missing from this list.
 - `DAY_RUN_S` = 24 h: one normal day of server load.
 - `OUTAGE_RUN_S` = 2 h and `OUTAGE_START_S` = 30 min: the grid fails after 30 min and stays out
   longer than the battery lasts.
-- `MASTER_SEED` = 1: only makes runs repeatable. Results are always reported over several seeds.
+- `MASTER_SEED` = 1: only makes runs repeatable. Nothing random is simulated yet, so the seed
+  does not change current results. Once sensor noise is added (M5b), results will be reported
+  over several seeds.
 
 **Room layout**
 - `RACKS`: 6 racks, 2 on each pair of phases, with 10, 8 or 6 servers. The uneven split makes the
@@ -126,6 +180,15 @@ an assumption in `config.py` is missing from this list.
 - `CELL_R0_OHM` = 40 mΩ: the cell's internal resistance. The datasheet gives only an AC value,
   used here as DC. The real DC value is probably higher.
 - `CELL_R0_SENSITIVITY_FACTORS`: every battery result is also shown with double resistance.
+- `BATT_INITIAL_SOC_FRAC` = 100 %: the battery starts full, as a UPS battery normally is.
+- When the battery cannot carry the whole load, whole racks are switched off, lowest priority
+  first. Real systems may cut power more finely.
+- The UPS rectifier has no power limit in this model.
+- Grid-up charging (Troy's rule): the battery charges only with the room left under
+  `UPS_DC_LIMIT_W`, the power the inverter draws at full rated output (about 30.65 kW). This is
+  computed from the UPS datasheet values, not a new number.
+- Experiment choice, not a setting: the recharge run puts the outage at 13:00–14:00, so the grid
+  returns at the daily peak.
 
 **Load shedding and server load**
 - `SHED_AUX_SOC_FRAC` = 60 %, `CAP_NONCRIT_SOC_FRAC` = 45 %, `SHED_NONCRIT_SOC_FRAC` = 30 %: when
@@ -141,4 +204,5 @@ Where each value comes from: [`docs/M2_CONFIG_WORKSHEET.md`](docs/M2_CONFIG_WORK
 
 ## Who wrote what and AI use
 
-- To be written by Troy, in his own words.
+- I made every design decision, project idea(extended from my lunar microgrid simulation), approving config.py values, and writing dispatch() function and its charging rule. I will also write the estimation/ekf,thermal model, and control systems program. 
+- The rest of the components(program) and markdown file are written by Claude Code (Anthropic)
