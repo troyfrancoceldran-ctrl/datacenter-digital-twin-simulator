@@ -69,9 +69,22 @@ TRAPS
     - max_discharge_power_w can be 0 (battery at its floor) and p_dc_demand_w can be 0.
     - Do not clamp silently: if an input is invalid (negative demand, NaN), raise ValueError.
     - No printing, no clock, no randomness (INVARIANTS A3).
-"""
+    
+    MY CHOICE (Troy, 2026-11-09): charge with whatever room is left under a DC cap.
+        Rule:  p_batt_charge_w = min(max_charge_power_w, max(0, UPS_DC_LIMIT_W - p_dc_demand_w))
+            UPS_DC_LIMIT_W = DC power the inverter draws at rated output (30 kW / eta_inv),
+            about 30.65 kW (config.py, DERIVED).
+            
+        Why:   load plus recharge never asks the rectifier for more than it supplies at full
+            load, so recharging after an outage cannot push the UPS past its rating.
+                    
+        Limit: at high load there is less room, so the battery refills more slowly; at or above
+            about 30.65 kW DC demand it does not charge at all. The charger rule (80 % -> 20 %
+            of rating as load rises) is already inside max_charge_power_w; the lower one wins.
+"""     
 import math as mt
 from assets.base_asset import BatteryView, DispatchResult
+from config import UPS_DC_LIMIT_W
 
 def dispatch(
     grid_available: bool,
@@ -95,7 +108,7 @@ def dispatch(
         )
         
     # 3. Grid up: your charge rule, then rectifier from the balance
-    charge = battery.max_charge_power_w               # my choice is around 0 to 5000
+    charge = min(battery.max_charge_power_w, max(0.0, UPS_DC_LIMIT_W - p_dc_demand_w))         # my choice is around 0 to 5000
     rect = p_dc_demand_w + charge
     return DispatchResult(
         p_rect_w=rect,

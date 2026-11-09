@@ -258,6 +258,15 @@ UPS_CHARGE_LOAD_POINTS_FRAC: Final[tuple[float, ...]] = (0.0, 0.40, 1.00)
 # points above (C-12). The cell 1C limit (CELL_I_MAX_CHARGE_A) also applies; the lower one wins.
 UPS_CHARGE_POWER_FRAC: Final[tuple[float, ...]] = (0.80, 0.80, 0.20)
 
+# DERIVED: DC power the inverter draws at rated output (UPS_RATED_W / eta_inv at 100 % load, with
+# the C-11 split). Troy's dispatch caps rectifier DC at this, so load plus recharge never asks the
+# rectifier for more than full-load inverter power (Troy's choice, 2026-11-09).
+UPS_DC_LIMIT_W: Final[float] = (
+    UPS_RATED_W
+    / UPS_EFF_FRAC[UPS_LOAD_POINTS_FRAC.index(max(UPS_LOAD_POINTS_FRAC))]
+    ** UPS_INVERTER_EFF_EXPONENT
+)
+
 
 # --- Battery: synthetic pack of LG INR18650MJ1 NMC cells (D8a, B-1, B-4) -----------------------
 # Cell values: LG Chem "Product Specification INR18650 MJ1 3500mAh", LRB-PS-CY3450_MJ1 Rev. 1,
