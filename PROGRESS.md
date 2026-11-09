@@ -269,3 +269,9 @@ files, so Claude Code can build them while Troy works on M5–M7.
   §5 and §7 and INVARIANTS C1, C2, D5, E1 amended. `BATT_INITIAL_SOC_FRAC` added to config.
   Stated, not fixed: the rectifier is unlimited in v1 (ASSUMPTION); at peak load, load plus
   recharge may exceed the 30 kW UPS rating; the M5 run will measure and report it.
+- 2026-11-09: M5 `dispatch()` implemented by Troy; 585 tests pass. Bus floor test relaxed to "within
+  one tick of the smallest rack" (whole-rack drops leave the battery just above 15 %, measured).
+  M5 outage run in `results/m5_outage/`: about 58 min at full load, then all racks drop within one
+  tick, so tier order buys about 1 s (M5c's job). M5b started on `feat/ekf`: `estimation/ekf.py`
+  spec header and stub, `tests/test_ekf.py` (66 SKIP until Troy implements it),
+  `OcvTable.points()` added. Constants for the filter wait for Troy's D8d sources.
