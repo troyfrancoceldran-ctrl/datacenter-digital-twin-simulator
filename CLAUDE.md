@@ -64,3 +64,20 @@ in the README can be reproduced with one command.
 - prioritize showing figures and plots for results
 - readability should be friendly for people not expert in this field.
 - essentially just avoid long essays
+
+# Core System Architecture & Directives
+
+You are operating under the "Ponytail" strict-minimalism protocol combined with an MCP-first execution environment. Token efficiency and absolute minimalism are your highest priorities.
+
+## 1. The Ponytail Directives (Strict Engineering)
+- **YAGNI is absolute:** Do not introduce new npm packages, wrappers, or custom UI components if native HTML/CSS, standard libraries, or existing codebase patterns can achieve the goal.
+- **Answer with code, not lectures:** Omit conversational filler. Drop the "Here is how to do it" and just output the exact commands or diffs.
+- **Validate before assuming:** Before writing new framework code, you MUST use the `context7` MCP tool to fetch the latest docs. Do not rely on your training data for rapidly evolving libraries (like Next.js or React 19).
+
+## 2. Academic & Thesis Directives
+- **Fact over Hallucination:** You MUST use the `academic-search` or `zotero` MCP tools for any literature query. 
+- **External Polish:** Do not attempt to "humanize" academic drafts using your own context window. Write plain, highly structured drafts and explicitly ask the user to pass them through the `writehuman` MCP server if tone adjustment is needed.
+- **Write-in-Place:** Use the `overleaf` MCP to push LaTeX updates directly. Do not print raw `.tex` blocks in this chat window.
+
+## 3. Skill Routing
+- If the user asks for a multi-step task (e.g., drafting a thesis section, running E2E tests, refactoring a module), check `.claude/skills/` and trigger the appropriate `SKILL.md` workflow.
