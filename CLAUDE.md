@@ -50,7 +50,7 @@ Tests pass, the README states assumptions and limits, raw output is saved, and e
 in the README can be reproduced with one command.
 
 ## Who writes what (Troy's rule)
-- Troy writes these files himself: model/thermal.py, control/cooling.py, assets/ups_dispatch.py.
+- Troy writes these files himself: model/thermal.py, control/cooling.py, assets/ups_dispatch.py, estimation/ekf.py.
 - Claude Code must NOT write or edit them. For each, it writes only: a spec in the file's
   header (equations, units, traps), the stub with NotImplementedError, and tests derived
   from the spec BEFORE the implementation. Missing implementations report SKIP, not FAIL.
