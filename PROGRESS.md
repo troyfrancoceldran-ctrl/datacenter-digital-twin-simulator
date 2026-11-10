@@ -174,11 +174,19 @@ files, so Claude Code can build them while Troy works on M5–M7.
         and logged, so any run replays exactly.
       - A timing panel labelled "soft real-time, no deadline guarantee".
 
-- [ ] **M10: AI cooling setpoint optimizer** (after the v1 release in M9; needs D14 and a
+**Rule (Troy, 2026-11-10): major design updates and M10 wait until v1.0 is tagged.**
+
+- [ ] **M10: AI cooling setpoint optimizer** (only after v1.0 is tagged; needs D14 and a
       dependency decision)
       - Trained only on simulation output.
       - Compared against the M7 baseline across several seeds, with raw output under `results/`.
       - Results are reported as measured, including if the optimizer does not help.
+
+- [ ] **Canadian voltage variant** (after v1.0 is tagged; Troy, 2026-11-10)
+      - A second scenario with Canadian distribution voltages taken from CSA C235 (accepted by
+        Troy, 2026-11-10; store page:
+        https://store.csastandards.org/store/product/2700053/?item=itemincluded).
+      - Nothing enters `config.py` until the standard is read and cited (paid; not read yet).
 
 ## Log
 
