@@ -16,7 +16,7 @@ addopts = "-ra --strict-markers"
 
 [tool.coverage.run]
 branch = true
-source = ["assets", "model", "control", "runtime", "output", "engine", "bus", "scenarios", "schema"]
+source = ["assets", "estimation", "model", "control", "runtime", "output", "engine", "bus", "scenarios", "schema"]
 
 [tool.ruff]
 line-length = 100
