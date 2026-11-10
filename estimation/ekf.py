@@ -162,7 +162,7 @@ class Ekf:
             not (mt.isfinite(current_a) and mt.isfinite(voltage_v) and mt.isfinite(dt_s))
             or dt_s <= 0
         ):
-            raise ValueError("...")
+            raise ValueError("Updating...")
 
         # predict
         dz = current_a * dt_s / (3600 * self.capacity_ah)
