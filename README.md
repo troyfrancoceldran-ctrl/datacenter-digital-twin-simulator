@@ -59,7 +59,10 @@ real-time: no deadline guarantee.** Measured on one Mac (macOS, Python 3.14), 60
 
 - Every paced tick started a little late; the runner never skipped a tick and caught up after
   the one overrun.
-- The physics output was identical in all 9 runs (same SHA-256), whatever the speed.
+- On this Mac the physics output was identical in all 9 runs (same SHA-256), whatever the speed.
+- Across machines, compare values within 1e-9, not file hashes: floating-point results can differ
+  in the last digits. A rerun on another machine matched to about 1e-14, but its file hashes
+  differed (reported by that rerun; not repeated here, UNVERIFIED).
 - Reproduce: `.venv/bin/python results/m4_jitter/measure.py` (about 3.5 min). Numbers will differ
   on another machine or under other load.
 
@@ -204,5 +207,5 @@ Where each value comes from: [`docs/M2_CONFIG_WORKSHEET.md`](docs/M2_CONFIG_WORK
 
 ## Who wrote what and AI use
 
-- I made every design decision, project idea(extended from my lunar microgrid simulation), approving config.py values, and writing dispatch() function and its charging rule. I will also write the estimation/ekf,thermal model, and control systems program. 
+- I made every design decision, project idea(extended from my lunar microgrid simulation), approving config.py values, and writing dispatch() function and its charging rule. I also wrote the estimation/ekf,thermal model, and control systems program. 
 - The rest of the components(program) and markdown file are written by Claude Code (Anthropic)

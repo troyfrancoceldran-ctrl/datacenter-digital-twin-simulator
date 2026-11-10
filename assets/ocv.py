@@ -44,6 +44,10 @@ class OcvTable:
             points[b] = (tuple(s for s, _ in pts), tuple(v for _, v in pts))
         return cls(points)
 
+    def points(self, branch: str) -> tuple[tuple[float, ...], tuple[float, ...]]:
+        """Measured (SoC fractions, cell volts) of ``branch``, SoC increasing. Read-only."""
+        return self._points[branch]
+
     def soc_range(self, branch: str) -> tuple[float, float]:
         socs = self._points[branch][0]
         return socs[0], socs[-1]

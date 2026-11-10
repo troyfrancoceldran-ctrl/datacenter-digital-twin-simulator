@@ -462,7 +462,8 @@ class Sink(Protocol):
   input.
 - v1 may use no randomness at all. If synthetic utilisation noise is added, it uses the component
   RNG described above.
-- A fresh engine with the same scenario, seed and `dt_s` produces an identical record stream.
+- A fresh engine with the same scenario, seed and `dt_s` produces an identical record stream on the
+  same machine. Across machines, records must agree within 1e-9 (relative); file hashes may differ.
 
 ---
 
