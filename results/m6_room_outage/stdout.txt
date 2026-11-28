@@ -1,0 +1,11 @@
+SIMULATION ONLY. M6 room after cooling loss (air-only model), seed 1.
+supply setpoint 13.62 C
+tau=10s dt=1s  inlet before 19.15 C  to 27 C 56 s  to 32 C 85 s  at +60 s 27.8 C  at +120 s 38.2 C
+tau=10s dt=10s  inlet before 19.15 C  to 27 C 70 s  to 32 C 90 s  at +60 s 26.8 C  at +120 s 37.3 C
+tau=10s dt=60s  inlet before 19.01 C  to 27 C 120 s  to 32 C 180 s  at +60 s 18.7 C  at +120 s 29.1 C
+tau=0s dt=1s  inlet before 19.15 C  to 27 C 46 s  to 32 C 74 s  at +60 s 29.6 C  at +120 s 40.0 C
+tau=0s dt=10s  inlet before 19.15 C  to 27 C 50 s  to 32 C 80 s  at +60 s 29.6 C  at +120 s 40.0 C
+tau=0s dt=60s  inlet before 19.01 C  to 27 C 60 s  to 32 C 120 s  at +60 s 29.4 C  at +120 s 39.9 C
+tau=30s dt=1s  inlet before 19.15 C  to 27 C 74 s  to 32 C 104 s  at +60 s 25.0 C  at +120 s 34.8 C
+tau=30s dt=10s  inlet before 19.15 C  to 27 C 80 s  to 32 C 110 s  at +60 s 24.3 C  at +120 s 34.0 C
+tau=30s dt=60s  inlet before 19.01 C  to 27 C 120 s  to 32 C 180 s  at +60 s 18.7 C  at +120 s 27.7 C

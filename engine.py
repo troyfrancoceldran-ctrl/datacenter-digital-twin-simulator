@@ -13,6 +13,11 @@ Re-derived (pattern only; D9) from Jarvis/lunar_microgrid_sim/simulation_engine.
 - Optional SoC estimator (M5b): after each bus step the engine reads the battery through the
   instrument and updates Troy's EKF. The estimate is an observation, so it lives here, not in the
   bus; it never feeds back into the physics yet (M5c will act on it).
+- Optional cooling and room thermal (M6, SPEC §5 steps 5-6): the CRAH reads the START-of-tick
+  return air (one-tick lag, D12) and runs only while the grid is up (D20); Troy's thermal model
+  then takes IT served + transformer + PDU losses as room heat (D21). The room starts at the
+  supply temperature and settles within minutes. The thermal state lives here: the bus keeps
+  none between ticks.
 """
 
 import hashlib
@@ -25,10 +30,12 @@ import schema
 from assets.base_asset import Load, PowerSource
 from assets.battery import LiIonPack
 from assets.battery_instrument import BatteryInstrument
+from assets.cooling_unit import CoolingUnit
 from assets.pdu import FloorPdu
 from assets.ups import Ups
 from bus import Bus, DispatchFn, Record
 from estimation.ekf import Ekf
+from model import thermal
 
 
 def derive_seed(master_seed: int, component: str) -> int:
@@ -51,6 +58,8 @@ class Scenario:
     ekf: Ekf | None = None
     # built by scenarios.py (A5); the engine only supplies the seeded RNG (SPEC §9)
     instrument: Callable[[random.Random], BatteryInstrument] | None = None
+    cooling: CoolingUnit | None = None
+    supply_setpoint_c: float | None = None
 
 
 class Engine:
@@ -76,6 +85,11 @@ class Engine:
                 raise ValueError("an SoC estimator needs a battery")
             rng = random.Random(self.component_seed("battery_instrument"))
             self._instrument = scenario.instrument(rng)
+        if (scenario.cooling is None) != (scenario.supply_setpoint_c is None):
+            raise ValueError("give the cooling unit and its supply setpoint together, or neither")
+        self._room: thermal.ThermalState | None = None
+        if scenario.supply_setpoint_c is not None:
+            self._room = thermal.initial_state(scenario.supply_setpoint_c)
 
     @property
     def tick(self) -> int:
@@ -94,7 +108,8 @@ class Engine:
 
     def record_keys(self) -> tuple[str, ...]:
         est = schema.ESTIMATOR_KEYS if self._instrument is not None else ()
-        return (*schema.TIME_KEYS, *self._bus.record_keys(), *est)
+        room = (*schema.COOLING_KEYS, *schema.THERMAL_KEYS) if self._room is not None else ()
+        return (*schema.TIME_KEYS, *self._bus.record_keys(), *est, *room)
 
     def step(self, dt_s: float) -> Record:
         if not (math.isfinite(dt_s) and dt_s > 0.0):
@@ -111,5 +126,24 @@ class Engine:
             i_a, v_v = self._instrument.read(battery)
             record["batt_soc_est_frac"] = ekf.update(i_a, v_v, dt_s)
             record["batt_soc_est_var"] = ekf.variance
+        cooling, setpoint = self._scenario.cooling, self._scenario.supply_setpoint_c
+        if self._room is not None and cooling is not None and setpoint is not None:
+            heat_w = (
+                float(record["p_it_served_w"])
+                + float(record["p_xfmr_loss_w"])
+                + float(record["p_pdu_loss_w"])
+            )
+            powered = bool(record["grid_available"])
+            q_w, p_cool_w = cooling.operate(setpoint, self._room.return_c, powered, t_s)
+            self._room = thermal.step(self._room, heat_w, q_w, dt_s)
+            record.update(
+                {
+                    "cooling_setpoint_c": setpoint,
+                    "q_removed_w": q_w,
+                    "p_cooling_w": p_cool_w,
+                    "inlet_c": self._room.inlet_c,
+                    "return_c": self._room.return_c,
+                }
+            )
         self._tick += 1
         return record

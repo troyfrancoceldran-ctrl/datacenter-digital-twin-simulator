@@ -26,6 +26,7 @@ import sizing
 from assets import ups_dispatch
 from assets.battery import LiIonPack
 from assets.battery_instrument import BatteryInstrument, InstrumentNoise
+from assets.cooling_unit import CoolingUnit
 from assets.grid import Grid
 from assets.ocv import OcvTable
 from assets.pdu import FloorPdu, RackPdu, Transformer
@@ -127,6 +128,20 @@ def racks() -> tuple[Rack, ...]:
     )
 
 
+def cooling_unit(coast_tau_s: float = c.CRAH_COAST_TAU_S) -> CoolingUnit:
+    """coast_tau_s is for the CRAH_COAST_TAU_SENSITIVITY_S runs only; config value by default."""
+    return CoolingUnit(
+        name=schema.SLD_CRAH,
+        airflow_m3_s=c.CRAH_RATED_AIRFLOW_M3_S,
+        air_density_kg_m3=c.AIR_DENSITY_KG_M3,
+        air_cp_j_per_kg_k=c.AIR_CP_J_PER_KG_K,
+        capacity_w=c.CRAH_SENSIBLE_CAPACITY_W,
+        fan_w=c.CRAH_FAN_RATED_W,
+        coast_tau_s=coast_tau_s,
+        restart_delay_s=c.CRAH_RESTART_DELAY_S,
+    )
+
+
 def ocv_table() -> OcvTable:
     return OcvTable.from_csv(ROOT / c.OCV_TABLE_PATH)
 
@@ -220,21 +235,27 @@ def build_m5_room(
     initial_soc_frac: float = c.BATT_INITIAL_SOC_FRAC,
     r0_factor: float = 1.0,
     estimator: tuple[InstrumentNoise, EkfTuning] | None = None,
+    cooling: bool = False,
+    coast_tau_s: float = c.CRAH_COAST_TAU_S,
 ) -> Scenario:
     """Grid -> UPS (Troy's dispatch) -> floor PDU -> racks. No cooling or thermal yet.
 
-    ``estimator`` adds the instrument and Troy's EKF (M5b); off by default."""
+    ``estimator`` adds the instrument and Troy's EKF (M5b); ``cooling`` adds the CRAH and Troy's
+    room thermal model (M6) at the derived supply setpoint. Both are off by default."""
+    rs, pdu = racks(), floor_pdu()
     return Scenario(
         name="m5_room",
         grid=Grid(name=schema.SLD_GRID, v_ll_v=c.V_LL_UTILITY_V, outages=outages),
-        racks=racks(),
-        floor_pdu=floor_pdu(),
+        racks=rs,
+        floor_pdu=pdu,
         ups=ups(),
         battery=battery_pack(n_parallel(), initial_soc_frac, r0_factor),
         dispatch=ups_dispatch.dispatch,
         tier_order=c.TIER_ORDER,
         ekf=None if estimator is None else soc_ekf(estimator[1]),
         instrument=None if estimator is None else battery_instrument(estimator[0]),
+        cooling=cooling_unit(coast_tau_s) if cooling else None,
+        supply_setpoint_c=sizing.supply_setpoint_c(rs, pdu) if cooling else None,
     )
 
 

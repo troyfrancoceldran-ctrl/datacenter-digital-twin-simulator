@@ -18,6 +18,7 @@ SLD_BATTERY = "BAT-1"
 SLD_TRANSFORMER = "TX-1"
 SLD_FLOOR_PDU = "PDU-1"
 SLD_RPP = "RPP-1"
+SLD_CRAH = "CRAH-1"
 RACK_PDU_PREFIX = "RPDU-"  # RPDU-AB1 feeds RACK-AB1
 
 BRANCHES: tuple[str, ...] = ("ab", "bc", "ca")

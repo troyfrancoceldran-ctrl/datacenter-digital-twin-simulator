@@ -32,6 +32,13 @@ def peak_ups_output_w(racks: Sequence[Rack], floor_pdu: FloorPdu) -> float:
     return floor_pdu.distribute(loads, energised=True).p_in_w
 
 
+def supply_setpoint_c(racks: Sequence[Rack], floor_pdu: FloorPdu) -> float:
+    """Fixed CRAH supply air for v1 (Troy, 2026-11-28): the design-peak room heat (all servers at
+    100 %) brings the fully mixed room exactly to the ASHRAE recommended inlet maximum."""
+    m_dot_cp = c.AIR_DENSITY_KG_M3 * c.CRAH_RATED_AIRFLOW_M3_S * c.AIR_CP_J_PER_KG_K
+    return c.INLET_RECOMMENDED_MAX_C - peak_ups_output_w(racks, floor_pdu) / m_dot_cp
+
+
 def peak_dc_power_w(racks: Sequence[Rack], floor_pdu: FloorPdu, ups: Ups) -> float:
     return ups.p_dc_demand_w(peak_ups_output_w(racks, floor_pdu))
 
