@@ -354,7 +354,10 @@ The PDU has two stages, so the 3-phase step-down is visible in the output.
 - `operate(setpoint_c, return_air_c, powered, t_s)` therefore also takes `t_s`.
 
 ### 4.7 Thermal model (`model/thermal.py`, **Troy**; D12 open)
-- Interface only here. The full spec header, including the stability trap, goes in the stub at M6.
+- Interface only here. The full spec header, including the stability trap, is in the stub
+  (`model/thermal.py`, written 2026-11-28); tests in `tests/test_thermal.py`.
+- `ThermalState` also carries `stored_heat_j` (sum of C·T over Troy's nodes), so the energy
+  balance can be tested without knowing his structure.
 - `step(state: ThermalState, it_heat_w: float, q_removed_w: float, dt_s: float) -> ThermalState`.
   It is pure and returns a new state.
 - `ThermalState` holds at least `inlet_c` (the rack inlet air temperature, which is what the
