@@ -26,6 +26,7 @@ import sizing
 from assets import ups_dispatch
 from assets.battery import LiIonPack
 from assets.battery_instrument import BatteryInstrument, InstrumentNoise
+from assets.cooling_unit import CoolingUnit
 from assets.grid import Grid
 from assets.ocv import OcvTable
 from assets.pdu import FloorPdu, RackPdu, Transformer
@@ -124,6 +125,20 @@ def racks() -> tuple[Rack, ...]:
             utilisation=profile,
         )
         for tag, branch, tier, n_servers in c.RACKS
+    )
+
+
+def cooling_unit(coast_tau_s: float = c.CRAH_COAST_TAU_S) -> CoolingUnit:
+    """coast_tau_s is for the CRAH_COAST_TAU_SENSITIVITY_S runs only; config value by default."""
+    return CoolingUnit(
+        name=schema.SLD_CRAH,
+        airflow_m3_s=c.CRAH_RATED_AIRFLOW_M3_S,
+        air_density_kg_m3=c.AIR_DENSITY_KG_M3,
+        air_cp_j_per_kg_k=c.AIR_CP_J_PER_KG_K,
+        capacity_w=c.CRAH_SENSIBLE_CAPACITY_W,
+        fan_w=c.CRAH_FAN_RATED_W,
+        coast_tau_s=coast_tau_s,
+        restart_delay_s=c.CRAH_RESTART_DELAY_S,
     )
 
 
