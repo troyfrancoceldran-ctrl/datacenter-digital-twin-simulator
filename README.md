@@ -5,8 +5,9 @@
 > feeds this model (see `docs/SPEC.md`).
 
 **Status: work in progress.** The power path runs from the grid through the UPS (with its Li-ion
-battery) and the transformer to the racks, with a paced runner. The battery estimator, early load
-shedding, cooling and room temperature are not written yet. Progress is tracked in
+battery) and the transformer to the racks, with a paced runner. A battery charge estimator, one
+cooling unit and a simple room temperature model are in. Early load shedding, the cooling
+controller and the estimator results are not done yet. Progress is tracked in
 [`PROGRESS.md`](PROGRESS.md).
 
 ## Try it
@@ -117,6 +118,42 @@ No figures yet: plotting is added at milestone M8. Every number below comes from
 - The battery's charge is known exactly here. A real UPS has to estimate it; that estimator is
   milestone M5b.
 
+## Room temperature after cooling fails (simulation results, M6)
+
+What the simulated room does:
+- One cooling unit (a modelled Trane CRAH) blows air at a fixed 13.6 °C. That value is derived:
+  at the room's design peak load it brings the air exactly to ASHRAE's recommended 27 °C limit.
+- The cooling unit is not on the UPS. When the grid fails it stops, and its cooling fades out
+  over about 10 s.
+- The servers keep running on the UPS battery, so their heat keeps going into the room.
+- The room model is Troy's ([`model/thermal.py`](model/thermal.py)): the room air as one
+  well-mixed volume.
+
+**How fast the room passes the ASHRAE limits** (grid lost at night load;
+[`results/m6_room_outage/`](results/m6_room_outage/); 1 s time step)
+
+| Cooling fade-out time | Air at the outage | Passes 27 °C (recommended) after | Passes 32 °C (allowable) after |
+|---|---|---|---|
+| 0 s (stops at once) | 19.2 °C | 46 s | 74 s |
+| 10 s (used for results) | 19.2 °C | 56 s | 85 s |
+| 30 s | 19.2 °C | 74 s | 104 s |
+
+- In this simulation, the room passes the allowable limit within about 1.5 minutes of the
+  cooling failing.
+- The 10 s step agrees within about 15 s. **The 60 s step is too coarse** for this: the room
+  reacts in about 30 s, faster than one tick, so a 60 s step reports about twice as long.
+- Reproduce: `.venv/bin/python results/m6_room_outage/measure.py`
+
+**Limits of these results (important)**
+- Only the room air stores heat. Real servers, racks, walls and floor store far more, so a real
+  room warms much more slowly. These times are a fast, cautious bound, not a prediction.
+- No heat leaves through the walls, and the servers never shut down when they get hot. So after
+  the first couple of minutes the simulated temperature keeps rising without limit and means
+  nothing; only the first minutes are reported.
+- The room is treated as fully mixed: rack inlet air equals the air going back to the cooling
+  unit. Real rooms with hot/cold aisles feed the racks cooler air.
+- Adding server thermal mass (planned) will change these numbers.
+
 ## Assumptions
 
 Every number in [`config.py`](config.py) cites a source or is listed here. These are choices made
@@ -156,6 +193,8 @@ an assumption in `config.py` is missing from this list.
   is lost when charging, close to lab results for this battery type, but not measured for this
   cell. Heat loss in the battery comes from its internal resistance instead.
 **Cooling unit**
+- Fixed supply air (13.6 °C), derived from ASHRAE's 27 °C recommended inlet maximum and the
+  design-peak heat. Until the cooling controller (M7) exists, it never changes.
 - `CRAH_COAST_TAU_S` = 10 s: after a power cut, cooling fades out over about 10 s as the fans
   spin down. No source measures this; it is estimated from a measured 30 s airflow change.
 - `CRAH_COAST_TAU_SENSITIVITY_S` = 0 s and 30 s: every outage result is also shown with these
