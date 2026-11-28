@@ -76,7 +76,10 @@ YOUR CHOICES (Troy; record each with its reason, here and in PROGRESS D12)
     - Capacities and conductances, each sourced or tagged.
 """
 
+import math as mt
 from dataclasses import dataclass
+
+from config import ROOM_HEAT_CAPACITY_J_PER_K as C
 
 
 @dataclass(frozen=True)
@@ -87,10 +90,22 @@ class ThermalState:
 
 
 def initial_state(temp_c: float) -> ThermalState:
-    """Every node at ``temp_c`` (contract 4)."""
-    raise NotImplementedError("model/thermal.py: Troy writes this (CLAUDE.md)")
+    if not mt.isfinite(temp_c):
+        raise ValueError(f"temp_c must be finite, got {temp_c}")
+    return ThermalState(inlet_c=temp_c, return_c=temp_c, stored_heat_j=C * temp_c)
 
 
 def step(state: ThermalState, it_heat_w: float, q_removed_w: float, dt_s: float) -> ThermalState:
-    """One tick of the room thermal model. Returns a new state (contract 1-6)."""
-    raise NotImplementedError("model/thermal.py: Troy writes this (CLAUDE.md)")
+    if not all(mt.isfinite(x) for x in (it_heat_w, q_removed_w, dt_s)):
+        raise ValueError(
+            f"inputs must be finite, got it_heat_w={it_heat_w}, "
+            f"q_removed_w={q_removed_w}, dt_s={dt_s}"
+        )
+    if it_heat_w < 0 or q_removed_w < 0 or dt_s <= 0:
+        raise ValueError(
+            f"need it_heat_w >= 0, q_removed_w >= 0, dt_s > 0, "
+            f"got {it_heat_w}, {q_removed_w}, {dt_s}"
+        )
+
+    t_new = state.return_c + (it_heat_w - q_removed_w) * dt_s / C  # T + (P - Q) * dt / C
+    return ThermalState(inlet_c=t_new, return_c=t_new, stored_heat_j=C * t_new)
