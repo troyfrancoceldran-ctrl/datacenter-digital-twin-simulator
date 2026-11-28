@@ -348,6 +348,30 @@ AIR_DENSITY_KG_M3: Final[float] = 1.205
 # SOURCE: Engineering ToolBox, cp 1.006 kJ/kg K (SZ#38); 1.007 in ULA tables (SZ#39).
 AIR_CP_J_PER_KG_K: Final[float] = 1006.0
 
+# --- Room (M6 thermal model, Troy's D12) --------------------------------------------------------
+
+# SOURCE: Rasmussen & Torell, "Data Center Projects: Establishing a Floor Plan", Schneider
+# Electric (APC) White Paper 144: "dividing the room area by 28 sq ft / rack (2.6 sq meters /
+# rack)" (SZ#54; http://viewer.media.bitpipe.com/979246117_954/1182534831_761/WP-144.pdf).
+# Vendor rule of thumb; the paper says real rooms vary greatly. Read 2026-11-28.
+ROOM_AREA_PER_RACK_M2: Final[float] = 2.6
+
+# SOURCE: ANSI/TIA-942 computer room "Min clear height of 2.6m/8.5 ft", as summarised in
+# DiMinico, "TIA-942 Datacenter Infrastructure Standard", IEEE 802.3 HSSG, Nov 2006 (SZ#55;
+# https://www.ieee802.org/3/hssg/public/nov06/diminico_01_1106.pdf). A minimum, so the room
+# volume is the smallest compliant one. Secondary summary; the standard itself was not read.
+ROOM_CEILING_HEIGHT_M: Final[float] = 2.6
+
+# DERIVED: room air heat capacity, J/K (racks x area x height x air density x cp). Air only, no
+# server or wall mass (Troy's D12 choice): the fastest-warming, cautious case.
+ROOM_HEAT_CAPACITY_J_PER_K: Final[float] = (
+    len(RACKS)
+    * ROOM_AREA_PER_RACK_M2
+    * ROOM_CEILING_HEIGHT_M
+    * AIR_DENSITY_KG_M3
+    * AIR_CP_J_PER_KG_K
+)
+
 # --- CRAH: Trane TR-COS-060-CW-( )-EC (worksheet §11.4)  ----------------
 # Trane, "Precision Cooling, Chilled Water Perimeter Mounted", AH-SLB024-EN, 04/24/2020, p. 2
 # (https://www.trane.com/content/dam/Trane/Commercial/global/products-systems/equipment/
