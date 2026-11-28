@@ -38,6 +38,7 @@ UPS_KEYS: tuple[str, ...] = (
     "batt_energy_wh",
     "batt_soc_frac",
 )
+ESTIMATOR_KEYS: tuple[str, ...] = ("batt_soc_est_frac", "batt_soc_est_var")  # M5b, optional
 XFMR_KEYS: tuple[str, ...] = ("p_xfmr_loss_w", *(f"i_pri_{x}_a" for x in LINES))
 PDU_KEYS: tuple[str, ...] = (
     "p_pdu_loss_w",

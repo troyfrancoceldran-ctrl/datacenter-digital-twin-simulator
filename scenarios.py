@@ -13,16 +13,19 @@ Run one day and write JSONL:
 
 import argparse
 import math
+import random
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 import config as c
 import schema
 import sizing
 from assets import ups_dispatch
 from assets.battery import LiIonPack
+from assets.battery_instrument import BatteryInstrument, InstrumentNoise
 from assets.grid import Grid
 from assets.ocv import OcvTable
 from assets.pdu import FloorPdu, RackPdu, Transformer
@@ -31,6 +34,7 @@ from assets.server import NetworkSwitchModel, PsuModel, ServerModel
 from assets.ups import Ups
 from assets.utilisation import DailyCosineProfile
 from engine import Engine, Scenario
+from estimation.ekf import Ekf
 from output.sinks import JsonlSink, Sink
 
 __all__ = ["Scenario", "build_m3_grid_only", "build_m5_room", "run"]
@@ -166,6 +170,39 @@ def battery_pack(n_parallel: int, initial_soc_frac: float, r0_factor: float = 1.
     )
 
 
+class EkfTuning(NamedTuple):
+    """Troy's EKF choices (D8d); values need sources or ASSUMPTION tags before config uses them."""
+
+    branch: str
+    soc0: float
+    var0: float
+    q_proc_per_s: float
+    r_meas: float
+
+
+def soc_ekf(t: EkfTuning) -> Ekf:
+    """Troy's EKF on the nominal pack (base R0, even in R0-sensitivity runs: a real model error)."""
+    n_p = n_parallel()
+    return Ekf(
+        ocv=ocv_table(),
+        branch=t.branch,
+        n_series=c.BATT_N_SERIES,
+        capacity_ah=n_p * c.CELL_CAPACITY_AH,
+        r0_ohm=c.BATT_N_SERIES / n_p * c.CELL_R0_OHM,
+        eta_charge=c.BATT_COULOMBIC_EFF_CHARGE,
+        eta_discharge=c.BATT_COULOMBIC_EFF_DISCHARGE,
+        soc0=t.soc0,
+        var0=t.var0,
+        q_proc_per_s=t.q_proc_per_s,
+        r_meas=t.r_meas,
+    )
+
+
+def battery_instrument(noise: InstrumentNoise) -> Callable[[random.Random], BatteryInstrument]:
+    """The engine calls this with the instrument's seeded RNG (SPEC §9)."""
+    return lambda rng: BatteryInstrument(rng, *noise)
+
+
 # --- Scenarios ------------------------------------------------------------------------------------
 
 
@@ -182,8 +219,11 @@ def build_m5_room(
     outages: Sequence[tuple[float, float]] = (),
     initial_soc_frac: float = c.BATT_INITIAL_SOC_FRAC,
     r0_factor: float = 1.0,
+    estimator: tuple[InstrumentNoise, EkfTuning] | None = None,
 ) -> Scenario:
-    """Grid -> UPS (Troy's dispatch) -> floor PDU -> racks. No cooling or thermal yet."""
+    """Grid -> UPS (Troy's dispatch) -> floor PDU -> racks. No cooling or thermal yet.
+
+    ``estimator`` adds the instrument and Troy's EKF (M5b); off by default."""
     return Scenario(
         name="m5_room",
         grid=Grid(name=schema.SLD_GRID, v_ll_v=c.V_LL_UTILITY_V, outages=outages),
@@ -193,6 +233,8 @@ def build_m5_room(
         battery=battery_pack(n_parallel(), initial_soc_frac, r0_factor),
         dispatch=ups_dispatch.dispatch,
         tier_order=c.TIER_ORDER,
+        ekf=None if estimator is None else soc_ekf(estimator[1]),
+        instrument=None if estimator is None else battery_instrument(estimator[0]),
     )
 
 

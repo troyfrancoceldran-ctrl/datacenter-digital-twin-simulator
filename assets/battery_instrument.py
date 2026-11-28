@@ -16,7 +16,15 @@ so the sign matches the EKF (positive = discharging). At rest I_true is 0, so th
 
 import math
 import random
-from typing import Protocol
+from typing import NamedTuple, Protocol
+
+
+class InstrumentNoise(NamedTuple):
+    """Instrument settings; values need sources or ASSUMPTION tags before config uses them."""
+
+    sigma_i_a: float
+    bias_a: float
+    sigma_v_v: float
 
 
 class _Readable(Protocol):

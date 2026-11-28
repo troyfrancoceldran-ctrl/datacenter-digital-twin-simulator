@@ -9,20 +9,26 @@ Re-derived (pattern only; D9) from Jarvis/lunar_microgrid_sim/simulation_engine.
 - dt_s is fixed by the first call; a different value later raises ValueError (G2).
 - The master seed is used: each component gets its own seed derived from (seed, name) by SHA-256,
   stable across Python runs (unlike hash()). This avoids the lunar unused-seed defect
-  (ARCHITECTURE_EXTRACT §6). v1 has no randomness yet, so no component asks for one.
+  (ARCHITECTURE_EXTRACT §6). Only the battery instrument (M5b) asks for one.
+- Optional SoC estimator (M5b): after each bus step the engine reads the battery through the
+  instrument and updates Troy's EKF. The estimate is an observation, so it lives here, not in the
+  bus; it never feeds back into the physics yet (M5c will act on it).
 """
 
 import hashlib
 import math
-from collections.abc import Sequence
+import random
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 import schema
 from assets.base_asset import Load, PowerSource
 from assets.battery import LiIonPack
+from assets.battery_instrument import BatteryInstrument
 from assets.pdu import FloorPdu
 from assets.ups import Ups
 from bus import Bus, DispatchFn, Record
+from estimation.ekf import Ekf
 
 
 def derive_seed(master_seed: int, component: str) -> int:
@@ -42,6 +48,9 @@ class Scenario:
     battery: LiIonPack | None = None
     dispatch: DispatchFn | None = None
     tier_order: Sequence[str] = ()
+    ekf: Ekf | None = None
+    # built by scenarios.py (A5); the engine only supplies the seeded RNG (SPEC §9)
+    instrument: Callable[[random.Random], BatteryInstrument] | None = None
 
 
 class Engine:
@@ -59,6 +68,14 @@ class Engine:
         )
         self._tick = 0
         self._dt_s: float | None = None
+        self._instrument: BatteryInstrument | None = None
+        if (scenario.ekf is None) != (scenario.instrument is None):
+            raise ValueError("give the EKF and the battery instrument together, or neither")
+        if scenario.instrument is not None:
+            if scenario.battery is None:
+                raise ValueError("an SoC estimator needs a battery")
+            rng = random.Random(self.component_seed("battery_instrument"))
+            self._instrument = scenario.instrument(rng)
 
     @property
     def tick(self) -> int:
@@ -76,7 +93,8 @@ class Engine:
         return derive_seed(self._seed, component)
 
     def record_keys(self) -> tuple[str, ...]:
-        return (*schema.TIME_KEYS, *self._bus.record_keys())
+        est = schema.ESTIMATOR_KEYS if self._instrument is not None else ()
+        return (*schema.TIME_KEYS, *self._bus.record_keys(), *est)
 
     def step(self, dt_s: float) -> Record:
         if not (math.isfinite(dt_s) and dt_s > 0.0):
@@ -88,5 +106,10 @@ class Engine:
         tick = self._tick
         t_s = tick * dt_s
         record: Record = {"tick": tick, "t_s": t_s, **self._bus.step(tick, t_s, dt_s)}
+        ekf, battery = self._scenario.ekf, self._scenario.battery
+        if self._instrument is not None and ekf is not None and battery is not None:
+            i_a, v_v = self._instrument.read(battery)
+            record["batt_soc_est_frac"] = ekf.update(i_a, v_v, dt_s)
+            record["batt_soc_est_var"] = ekf.variance
         self._tick += 1
         return record
