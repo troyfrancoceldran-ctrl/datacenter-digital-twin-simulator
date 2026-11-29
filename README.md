@@ -113,10 +113,39 @@ No figures yet: plotting is added at milestone M8. Every number below comes from
 
 **Limits of these results**
 - One made-up room, one battery design, one load curve. Not a real UPS or real data.
-- The battery resistance is a rough value (see `CELL_R0_OHM` below). Runs with double resistance
-  are planned but not done yet.
-- The battery's charge is known exactly here. A real UPS has to estimate it; that estimator is
-  milestone M5b.
+- The battery resistance is a rough value (see `CELL_R0_OHM` below). The M5b runs below include
+  double resistance; the M5 runs above do not yet.
+- The battery's charge is known exactly in these M5 runs. The estimate a real UPS would use is
+  measured below (M5b).
+
+## Battery charge estimate (simulation results, M5b)
+
+What it does:
+- A real UPS cannot see its battery's charge directly. It measures current and voltage, both
+  with errors, and estimates the charge from them.
+- Here a modelled battery monitor (errors from an Eaton monitor data sheet, including a constant
+  1 A current error) feeds Troy's estimator ([`estimation/ekf.py`](estimation/ekf.py)), an
+  extended Kalman filter.
+- Run: the M5 outage (grid lost at 30 min), 5 random seeds for the sensor noise, 10 s step.
+
+**How far the estimate is from the true charge** (during the outage;
+[`results/m5b_ekf/`](results/m5b_ekf/); percentage points of charge)
+
+| Case | Worst error | Typical (RMS) error | Estimate when the true charge hits 15 % |
+|---|---|---|---|
+| Battery as modelled (5 seeds) | +0.27 to +0.29 | 0.09–0.10 | 15.26–15.29 % |
+| Battery resistance twice the model's value (5 seeds) | −13.90 to −13.95 | 8.59–8.62 | 7.01–7.06 % |
+
+- When the estimator's battery model is right, the estimate stays within about 0.3 points of the
+  truth, even with the 1 A sensor error. The voltage keeps pulling it back.
+- **When the real battery's resistance is double what the estimator assumes, the estimate is up
+  to 14 points too low.** It reads 7 % when the battery is really at 15 %. The battery
+  resistance is a rough value (see `CELL_R0_OHM`), so this case matters.
+- **The estimator is overconfident.** It reports its own uncertainty as about 0.02 points, far
+  smaller than its real errors (0.3 points, or 14 with the resistance mismatch).
+- The 1 s and 60 s steps give worst errors of +0.51 and +0.81 points (seed 1), larger than at
+  10 s; its noise setting was worked out for a 10 s step.
+- Reproduce: `.venv/bin/python results/m5b_ekf/measure.py`
 
 ## Room temperature after cooling fails (simulation results, M6)
 
@@ -265,6 +294,11 @@ an assumption in `config.py` is missing from this list.
   used here as DC. The real DC value is probably higher.
 - `CELL_R0_SENSITIVITY_FACTORS`: every battery result is also shown with double resistance.
 - `BATT_INITIAL_SOC_FRAC` = 100 %: the battery starts full, as a UPS battery normally is.
+- Battery charge estimator settings (Troy's EKF). Its noise settings are computed from the
+  monitor errors below by a published method; these three are choices:
+  - `EKF_INITIAL_SD_FRAC` = 5 %: how unsure the estimator is that the battery starts full.
+  - `EKF_REFERENCE_DT_S` = 10 s: the time step its noise setting is computed for.
+  - `EKF_BRANCH` = discharge: which of the two measured voltage curves it uses.
 - Battery monitor (what the charge estimator sees), from an Eaton monitor data sheet that gives
   only accuracy, not noise:
   - `BATT_MONITOR_CURRENT_RATING_A` = 100 A sensor, the smallest size above the pack's 60 A limit.
