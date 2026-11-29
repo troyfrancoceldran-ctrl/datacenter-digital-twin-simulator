@@ -56,9 +56,23 @@ TRAPS
 ------------------------------------------------------------------------------------------------
 YOUR CHOICES (Troy; record each with its reason here and in PROGRESS)
 ------------------------------------------------------------------------------------------------
-    - Control law: fixed, proportional, or proportional-integral (velocity form).
-    - Target inlet and gains.
-    - lo and hi limits.
+    - MY CHOICES (Troy, 2026-11-29):
+    - Control law: proportional control in velocity form,
+          new = clamp(obs.setpoint_c + k * (target - obs.inlet_c), lo, hi).
+
+    Why: the memory is the previous setpoint passed in through the Observation, so the
+    controller stays pure, and the inlet settles exactly at the target (no steady error).
+    The clamp is also the anti-wind-up during an outage.
+
+    - Target inlet: 25 degC (77 degF), the low end of the DOE/NREL 2024 guide's 77-79 degF
+    intake setpoint, leaving 2 K of margin below ASHRAE's 27 degC recommended maximum.
+
+    - Limits: lo = 7.2 degC, the Trane CRAH's 45 degF entering chilled water (supply air
+    cannot be colder); hi = 25 degC, supply never warmer than the inlet target.
+
+    - Gain: k = 0.05 degC per degC of error per tick, chosen before measuring, inside the
+    0.02-1.0 range a scratch test found stable. Limit: it acts per tick, so it reacts
+    about 6x slower in real time at dt = 60 s than at dt = 10 s.
 """
 
 import math as mt
