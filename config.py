@@ -362,8 +362,8 @@ ROOM_AREA_PER_RACK_M2: Final[float] = 2.6
 # volume is the smallest compliant one. Secondary summary; the standard itself was not read.
 ROOM_CEILING_HEIGHT_M: Final[float] = 2.6
 
-# DERIVED: room air heat capacity, J/K (racks x area x height x air density x cp). Air only, no
-# server or wall mass (Troy's D12 choice): the fastest-warming, cautious case.
+# DERIVED: room air heat capacity, J/K (racks x area x height x air density x cp). Air only; the
+# server mass is separate below (Troy's D12, option A1, 2026-11-29). No wall mass.
 ROOM_HEAT_CAPACITY_J_PER_K: Final[float] = (
     len(RACKS)
     * ROOM_AREA_PER_RACK_M2
@@ -371,6 +371,39 @@ ROOM_HEAT_CAPACITY_J_PER_K: Final[float] = (
     * AIR_DENSITY_KG_M3
     * AIR_CP_J_PER_KG_K
 )
+
+# Server thermal mass (D12 option A1). Erden, "Experimental and Analytical Investigation of the
+# Transient Thermal Response of Air Cooled Data Centers", PhD thesis, Syracuse University, 2013
+# (SZ#56; https://surface.syr.edu/record/8177/files/Erden_syr_0659E_10633.pdf). Read 2026-11-29.
+
+# SOURCE: Erden 2013 (SZ#56) Table 5-2: "Thermal Capacitance, Cs (J/K) 95,000" per simulated server
+# chassis. The thesis itself calls it an "assumption based on material properties" (Ch. 4.4,
+# not read here).
+ERDEN_CHASSIS_HEAT_CAPACITY_J_PER_K: Final[float] = 95_000.0
+
+# SOURCE: Erden 2013 (SZ#56) Tables 3-2 and 5-2: simulated servers R1C1-R3C4, four chassis per rack.
+ERDEN_CHASSIS_PER_RACK: Final[int] = 4
+
+# SOURCE: Erden 2013 (SZ#56) Table 5-2, time constants of the 12 simulated servers from the rack
+# shutdown experiment, s (R1C1 ... R3C4 in order).
+ERDEN_SERVER_TIME_CONSTANTS_S: Final[tuple[float, ...]] = (
+    817.0, 887.0, 889.0, 930.0, 752.0, 729.0, 865.0, 821.0, 830.0, 838.0, 895.0, 879.0,
+)  # fmt: skip
+
+# ASSUMPTION: each of our racks has the thermal mass of one Erden test rack (4 chassis); our
+# racks hold 6-10 servers of a different, newer model, so this is a scale choice, not a
+# measurement (D12 option A1, Troy 2026-11-29).
+SERVER_HEAT_CAPACITY_J_PER_K: Final[float] = (
+    len(RACKS) * ERDEN_CHASSIS_PER_RACK * ERDEN_CHASSIS_HEAT_CAPACITY_J_PER_K
+)
+
+# DERIVED: mean measured server time constant, s.
+SERVER_TIME_CONSTANT_S: Final[float] = sum(ERDEN_SERVER_TIME_CONSTANTS_S) / len(
+    ERDEN_SERVER_TIME_CONSTANTS_S
+)
+
+# DERIVED: server-to-air thermal conductance G = C_s / tau, W/K.
+SERVER_AIR_CONDUCTANCE_W_PER_K: Final[float] = SERVER_HEAT_CAPACITY_J_PER_K / SERVER_TIME_CONSTANT_S
 
 # --- CRAH: Trane TR-COS-060-CW-( )-EC (worksheet §11.4)  ----------------
 # Trane, "Precision Cooling, Chilled Water Perimeter Mounted", AH-SLB024-EN, 04/24/2020, p. 2

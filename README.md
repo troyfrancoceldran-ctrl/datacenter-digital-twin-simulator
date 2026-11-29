@@ -192,6 +192,11 @@ an assumption in `config.py` is missing from this list.
 - `BATT_COULOMBIC_EFF_CHARGE` = 0.999 and `BATT_COULOMBIC_EFF_DISCHARGE` = 1.0: almost no charge
   is lost when charging, close to lab results for this battery type, but not measured for this
   cell. Heat loss in the battery comes from its internal resistance instead.
+**Room and servers (temperature model)**
+- `SERVER_HEAT_CAPACITY_J_PER_K`: each rack is given the heat-storing mass of one rack in a
+  university test room (Erden 2013, 4 × 95 kJ/K). Our servers are a different, newer model, so
+  this is a scale choice, not a measurement.
+
 **Cooling unit**
 - Fixed supply air (13.6 °C), derived from ASHRAE's 27 °C recommended inlet maximum and the
   design-peak heat. Until the cooling controller (M7) exists, it never changes.
