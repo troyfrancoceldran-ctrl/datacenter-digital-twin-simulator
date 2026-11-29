@@ -150,3 +150,7 @@ class Load(Asset):
     @abstractmethod
     def demand(self, t_s: float) -> LoadDemand:
         """Demand at simulation time ``t_s``. Pure."""
+
+    @abstractmethod
+    def demand_at_utilisation(self, u: float) -> LoadDemand:
+        """Demand at a given utilisation (sizing peak; capped racks in M5c). Pure."""

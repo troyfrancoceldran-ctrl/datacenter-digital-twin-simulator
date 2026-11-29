@@ -25,3 +25,21 @@ class SetpointController(ABC):
     @abstractmethod
     def setpoint(self, obs: Observation) -> float:
         """CRAH supply-air setpoint for this tick, degC."""
+
+
+@dataclass(frozen=True)
+class ShedObservation:
+    """What the shedding controller may know at the start of a tick (SPEC §6). A separate type
+    from Observation so the cooling controller's inputs stay unchanged."""
+
+    t_s: float
+    grid_available: bool
+    soc_frac: float  # the estimate when the EKF runs, else the true SoC
+    levels: tuple[tuple[str, str], ...]  # (tier, "on" | "capped" | "shed") from last tick
+    last_change_t_s: float  # when any tier last changed; -inf before the first change
+
+
+class ShedController(ABC):
+    @abstractmethod
+    def decide(self, obs: ShedObservation) -> dict[str, str]:
+        """New level per tier."""

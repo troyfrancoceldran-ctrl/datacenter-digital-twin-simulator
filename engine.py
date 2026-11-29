@@ -34,7 +34,7 @@ from assets.cooling_unit import CoolingUnit
 from assets.pdu import FloorPdu
 from assets.ups import Ups
 from bus import Bus, DispatchFn, Record
-from control.base import Observation, SetpointController
+from control.base import Observation, SetpointController, ShedController, ShedObservation
 from estimation.ekf import Ekf
 from model import thermal
 
@@ -62,6 +62,8 @@ class Scenario:
     cooling: CoolingUnit | None = None
     supply_setpoint_c: float | None = None  # fixed setpoint, or the controller's first one
     setpoint_controller: SetpointController | None = None  # M7; None = fixed setpoint
+    shed_controller: ShedController | None = None  # M5c; acts on the EKF estimate if present
+    cap_u_frac: float = 1.0  # utilisation a capped rack's servers are held at (M5c)
 
 
 class Engine:
@@ -76,6 +78,8 @@ class Engine:
             battery=scenario.battery,
             dispatch=scenario.dispatch,
             tier_order=scenario.tier_order,
+            shedding=scenario.shed_controller is not None,
+            cap_u_frac=scenario.cap_u_frac,
         )
         self._tick = 0
         self._dt_s: float | None = None
@@ -95,6 +99,14 @@ class Engine:
         if scenario.setpoint_controller is not None and scenario.cooling is None:
             raise ValueError("a setpoint controller needs the cooling unit")
         self._setpoint_c = scenario.supply_setpoint_c
+        if scenario.shed_controller is not None and scenario.battery is None:
+            raise ValueError("the shedding controller needs a battery")
+        # least important tier first, so it is the first to be shed
+        tiers = [
+            t for t in reversed(scenario.tier_order) if any(r.tier == t for r in scenario.racks)
+        ]
+        self._levels = {t: "on" for t in tiers}
+        self._last_change_t_s = -math.inf
         self._last_heat_w = 0.0
 
     @property
@@ -126,7 +138,8 @@ class Engine:
             raise ValueError(f"dt_s changed mid-run: {self._dt_s} -> {dt_s}")
         tick = self._tick
         t_s = tick * dt_s
-        record: Record = {"tick": tick, "t_s": t_s, **self._bus.step(tick, t_s, dt_s)}
+        actions = self._shed_actions(tick, t_s, dt_s)
+        record: Record = {"tick": tick, "t_s": t_s, **self._bus.step(tick, t_s, dt_s, actions)}
         ekf, battery = self._scenario.ekf, self._scenario.battery
         if self._instrument is not None and ekf is not None and battery is not None:
             i_a, v_v = self._instrument.read(battery)
@@ -165,3 +178,22 @@ class Engine:
             )
         self._tick += 1
         return record
+
+    def _shed_actions(self, tick: int, t_s: float, dt_s: float) -> dict[str, str] | None:
+        """SPEC §5 steps 1-2 for shedding: start-of-tick grid and SoC -> one action per rack."""
+        ctl, battery = self._scenario.shed_controller, self._scenario.battery
+        if ctl is None or battery is None:
+            return None
+        ekf = self._scenario.ekf
+        soc = ekf.soc if ekf is not None else battery.state_of_charge
+        obs = ShedObservation(
+            t_s=t_s,
+            grid_available=self._scenario.grid.available_at(tick, dt_s),
+            soc_frac=soc,
+            levels=tuple(self._levels.items()),
+            last_change_t_s=self._last_change_t_s,
+        )
+        new = ctl.decide(obs)
+        if new != self._levels:
+            self._levels, self._last_change_t_s = dict(new), t_s
+        return {r.name: self._levels.get(r.tier, "on") for r in self._scenario.racks}
