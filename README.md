@@ -392,5 +392,29 @@ Where each value comes from: [`docs/M2_CONFIG_WORKSHEET.md`](docs/M2_CONFIG_WORK
 
 ## Who wrote what and AI use
 
-- I made every design decision, project idea(extended from my lunar microgrid simulation), approving config.py values, and writing dispatch() function and its charging rule. I also wrote the estimation/ekf,thermal model, and control systems program. 
-- The rest of the components(program) and markdown file are written by Claude Code (Anthropic)
+**What I did**
+- The project idea, extended from my lunar microgrid simulation.
+- Every design decision (logged as D-numbers in `PROGRESS.md`).
+- Choosing the hardware, finding or approving every source, and approving every value in
+  `config.py`.
+- I wrote these four files myself:
+  - `assets/ups_dispatch.py`: how UPS power is split between the servers and the battery,
+    including my charging limit.
+  - `estimation/ekf.py`: the battery charge estimator (extended Kalman filter).
+  - `model/thermal.py`: the room temperature model (room air plus server heat mass).
+  - `control/cooling.py`: the cooling setpoint controller.
+- For those four files, Claude Code wrote the spec and the tests first; I wrote the code. I asked
+  for step-by-step hints and syntax help along the way, and Claude Code fixed formatting (and split
+  two long error messages) at my request.
+
+**What Claude Code (Anthropic; generally Claude Opus 5.5) did**
+- All other code: the engine, the electrical model (grid, UPS, battery, transformer, PDUs, racks),
+  the cooling unit, the battery monitor, load shedding, the paced runner, metrics and the
+  connections between all parts.
+- All tests, measurement scripts and figures.
+- First drafts of the documentation, which I reviewed.
+- Searching for and checking sources against the values in `config.py`; I approved each one
+  before it was used.
+
+**Every result in this README comes from this software simulation.** None of it was measured on
+real equipment.
