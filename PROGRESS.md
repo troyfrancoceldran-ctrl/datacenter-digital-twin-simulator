@@ -145,7 +145,7 @@ files, so Claude Code can build them while Troy works on M5–M7.
       interface, plus the `control/cooling.py` spec, stub and tests; **Troy** implements
       `cooling.py`)
 
-- [ ] **M8: Metrics and measurement** (Claude)
+- [x] **M8: Metrics and measurement** (Claude)
       - `output/metrics.py`: energy totals, unserved energy, temperature excursions, and PUE
         labelled as a simulated quantity.
       - Measurement scripts run several seeds and save raw output under `results/`.
@@ -306,4 +306,9 @@ files, so Claude Code can build them while Troy works on M5–M7.
     outage instead of 44: a trade-off, reported.
   - M5c: shedding keeps the critical racks powered about 10 min longer (58 -> 68 min).
   - 841 tests pass. Next: M8 metrics (matplotlib needs Troy's OK), M9, W1, W2.
+- 2026-11-29: M8 done. `output/metrics.py` (energy totals, inlet excursions, simulated PUE over
+  grid-up ticks). matplotlib approved by Troy for figures only (ADR 0004, requirements-tools.txt).
+  Six README figures from the committed raw results (`results/figures/make_figures.py`). Day-2
+  simulated PUE 1.31 for both the fixed setpoint and Troy's controller: the fan runs at constant
+  power and the chiller is not modelled, so no energy comparison is possible. 846 tests pass.
 
