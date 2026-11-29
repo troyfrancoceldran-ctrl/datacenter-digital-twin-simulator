@@ -159,7 +159,7 @@ files, so Claude Code can build them while Troy works on M5–M7.
       - Every number is re-run to confirm it reproduces before publishing.
       - **Troy pushes.**
 
-- [ ] **W1: Web page v1, replay** (Claude; after M8; D23, ADR 0002)
+- [x] **W1: Web page v1, replay** (Claude; after M8; D23, ADR 0002)
       - A static page that replays a recorded JSONL run and can be hosted on GitHub Pages. Every view
         says "simulation".
       - Views: SVG single-line diagram (SPEC §2a) with live values; 3-phase panel (bars, imbalance,
@@ -318,4 +318,10 @@ files, so Claude Code can build them while Troy works on M5–M7.
   came out byte-identical, after one fix (p_shed_w was written as "0" instead of "0.0" since M5c;
   equal values, different bytes). M4 not rerun: it measures this machine's wall-clock timing.
   LIMITATIONS brought up to date. v1.0 waits for W1 and W2 (Troy).
+- 2026-11-29: W1 done. `web/` replay page (SLD, status, racks, phase currents, energy and
+  simulated PUE, three uPlot charts) playing back a showcase run exported by
+  `tools/export_replay.py`; lunar theme with dark mode (Troy's request); uPlot 1.6.32 vendored;
+  JS helpers tested with `node --test web/` (now in CI). MIT licence added (Troy). Finding from
+  the showcase: capping saves nothing at night (utilisation below the 50 % cap); reported, not
+  changed. Phasor diagram not built (moved out of W1).
 
