@@ -80,6 +80,8 @@ import math as mt
 from dataclasses import dataclass
 
 from config import ROOM_HEAT_CAPACITY_J_PER_K as C
+from config import SERVER_AIR_CONDUCTANCE_W_PER_K as G
+from config import SERVER_HEAT_CAPACITY_J_PER_K as C_S
 
 
 @dataclass(frozen=True)
@@ -87,12 +89,15 @@ class ThermalState:
     inlet_c: float
     return_c: float
     stored_heat_j: float
+    server_c: float
 
 
 def initial_state(temp_c: float) -> ThermalState:
     if not mt.isfinite(temp_c):
         raise ValueError(f"temp_c must be finite, got {temp_c}")
-    return ThermalState(inlet_c=temp_c, return_c=temp_c, stored_heat_j=C * temp_c)
+    return ThermalState(
+        inlet_c=temp_c, return_c=temp_c, server_c=temp_c, stored_heat_j=(C + C_S) * temp_c
+    )
 
 
 def step(state: ThermalState, it_heat_w: float, q_removed_w: float, dt_s: float) -> ThermalState:
@@ -107,5 +112,20 @@ def step(state: ThermalState, it_heat_w: float, q_removed_w: float, dt_s: float)
             f"got {it_heat_w}, {q_removed_w}, {dt_s}"
         )
 
-    t_new = state.return_c + (it_heat_w - q_removed_w) * dt_s / C  # T + (P - Q) * dt / C
-    return ThermalState(inlet_c=t_new, return_c=t_new, stored_heat_j=C * t_new)
+    n = mt.ceil(dt_s / 10)  # sub-steps: 1 at 1 s or 10 s, 6 at 60 s
+    h = dt_s / n  # length of one sub-step, s
+
+    t_a = state.return_c  # air
+    t_s = state.server_c  # servers
+
+    for _ in range(n):
+        heat_flow = G * (t_s - t_a)  # servers -> air, W (compute first)
+        t_s = t_s + (it_heat_w - heat_flow) * h / C_S
+        t_a = t_a + (heat_flow - q_removed_w) * h / C
+
+    return ThermalState(
+        inlet_c=t_a,
+        return_c=t_a,
+        server_c=t_s,
+        stored_heat_j=C * t_a + C_S * t_s,
+    )
