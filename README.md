@@ -126,33 +126,34 @@ What the simulated room does:
 - The cooling unit is not on the UPS. When the grid fails it stops, and its cooling fades out
   over about 10 s.
 - The servers keep running on the UPS battery, so their heat keeps going into the room.
-- The room model is Troy's ([`model/thermal.py`](model/thermal.py)): the room air as one
-  well-mixed volume.
+- The room model is Troy's ([`model/thermal.py`](model/thermal.py)): the room air plus the
+  heat-storing mass of the servers, which warm and cool slowly.
+- The room is warmed up for one simulated day first, then the grid fails at 00:30 (night load).
 
-**How fast the room passes the ASHRAE limits** (grid lost at night load;
-[`results/m6_room_outage/`](results/m6_room_outage/); 1 s time step)
+**How fast the room passes the ASHRAE limits** ([`results/m6_room_outage/`](results/m6_room_outage/);
+1 s time step)
 
 | Cooling fade-out time | Air at the outage | Passes 27 °C (recommended) after | Passes 32 °C (allowable) after |
 |---|---|---|---|
-| 0 s (stops at once) | 19.2 °C | 46 s | 74 s |
-| 10 s (used for results) | 19.2 °C | 56 s | 85 s |
-| 30 s | 19.2 °C | 74 s | 104 s |
+| 0 s (stops at once) | 19.3 °C | 20.8 min | 43.8 min |
+| 10 s (used for results) | 19.3 °C | 20.9 min | 44.0 min |
+| 30 s | 19.3 °C | 21.3 min | 44.4 min |
 
-- In this simulation, the room passes the allowable limit within about 1.5 minutes of the
-  cooling failing.
-- The 10 s step agrees within about 15 s. **The 60 s step is too coarse** for this: the room
-  reacts in about 30 s, faster than one tick, so a 60 s step reports about twice as long.
+- In this simulation, the room passes the allowable 32 °C limit about 44 minutes after the cooling
+  fails. The UPS battery carries the servers for about 58 minutes (M5), so the room overheats
+  before the battery runs out.
+- The servers' stored heat matters a lot: with room air only, the same limit was passed after
+  85 seconds. How fast the cooling fades (0–30 s) changes the times by under a minute.
+- The 10 s and 60 s time steps agree with 1 s to within about 2 minutes.
 - Reproduce: `.venv/bin/python results/m6_room_outage/measure.py`
 
 **Limits of these results (important)**
-- Only the room air stores heat. Real servers, racks, walls and floor store far more, so a real
-  room warms much more slowly. These times are a fast, cautious bound, not a prediction.
-- No heat leaves through the walls, and the servers never shut down when they get hot. So after
-  the first couple of minutes the simulated temperature keeps rising without limit and means
-  nothing; only the first minutes are reported.
+- The server mass is borrowed from racks in a university test room (Erden 2013), not measured
+  on these servers.
+- No walls or floor store heat, no heat leaves through them, and the servers never shut down
+  when they get hot. Real rooms warm more slowly; real servers protect themselves.
 - The room is treated as fully mixed: rack inlet air equals the air going back to the cooling
   unit. Real rooms with hot/cold aisles feed the racks cooler air.
-- Adding server thermal mass (planned) will change these numbers.
 
 ## Assumptions
 
