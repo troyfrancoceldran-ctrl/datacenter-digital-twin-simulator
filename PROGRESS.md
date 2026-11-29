@@ -126,22 +126,22 @@ files, so Claude Code can build them while Troy works on M5–M7.
       **Troy** implements `ups_dispatch.py`; needs D2)
       - Adds a scripted grid-outage scenario.
 
-- [ ] **M5b: SoC estimator (EKF)** (Claude Code writes the spec, stub and tests; **Troy** writes `estimation/ekf.py`; after M5; needs D8d)
+- [x] **M5b: SoC estimator (EKF)** (Claude Code writes the spec, stub and tests; **Troy** writes `estimation/ekf.py`; after M5; needs D8d)
       - A one-state EKF fed by a modelled battery instrument (current noise and fixed bias, voltage
         noise) and seeded per SPEC §9. The shedding controller acts on the estimated SoC.
       - Measured against true SoC across several seeds, with raw output under `results/`.
       - 2026-11-09: `ekf.py` done by Troy (67 tests pass); instrument model added
         (`assets/battery_instrument.py`). Open: D8d noise/tuning values, wiring, the seeded run.
 
-- [ ] **M5c: Shedding controller** (Claude; after M5b; D30)
+- [x] **M5c: Shedding controller** (Claude; after M5b; D30)
       - `control/shedding.py`: tier thresholds, restore margin and dwell from config (SPEC §6),
         acting on the EKF's estimated SoC.
 
-- [ ] **M6: Thermal model** (Claude writes the `model/thermal.py` spec, stub and tests; **Troy**
+- [x] **M6: Thermal model** (Claude writes the `model/thermal.py` spec, stub and tests; **Troy**
       implements it; needs D12)
       - The thermal update is wired in after dispatch.
 
-- [ ] **M7: Cooling setpoint control** (Claude writes `control/base.py` with a setpoint-controller
+- [x] **M7: Cooling setpoint control** (Claude writes `control/base.py` with a setpoint-controller
       interface, plus the `control/cooling.py` spec, stub and tests; **Troy** implements
       `cooling.py`)
 
@@ -294,3 +294,16 @@ files, so Claude Code can build them while Troy works on M5–M7.
   pass). Claude added `assets/battery_instrument.py` (signed current with bias and noise, voltage
   noise, seeded RNG; 12 tests), not yet wired into the engine. Noise and tuning values wait for
   Troy's D8d sources. 664 tests pass.
+- 2026-11-29: M5b, M5c, M6 and M7 done (Troy wrote `ekf.py`, the two-node `thermal.py` and
+  `control/cooling.py`; Claude wrote the cooling unit, wiring, shedding and the measurements).
+  - Sourced values added: room size (APC WP-144, TIA-942), server mass (Erden 2013), monitor
+    accuracy (Eaton BHMS), controller target (DOE/NREL 2024), EKF tuning derived by the cited
+    method (Rzepka 2021).
+  - M5b: the estimate is within 0.3 pp with the nominal battery, about 14 pp low with R0 x2,
+    and overconfident.
+  - M6: with server mass the inlet passes 32 C about 44 min after cooling fails (85 s air only).
+  - M7: the controller holds the inlet at 25 C, but the room then passes 32 C after 18 min in an
+    outage instead of 44: a trade-off, reported.
+  - M5c: shedding keeps the critical racks powered about 10 min longer (58 -> 68 min).
+  - 841 tests pass. Next: M8 metrics (matplotlib needs Troy's OK), M9, W1, W2.
+
