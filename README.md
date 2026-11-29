@@ -5,10 +5,10 @@
 > feeds this model (see `docs/SPEC.md`).
 
 **Status: work in progress.** The power path runs from the grid through the UPS (with its Li-ion
-battery) and the transformer to the racks, with a paced runner. A battery charge estimator, one
-cooling unit and a simple room temperature model are in. Early load shedding, the cooling
-controller and the estimator results are not done yet. Progress is tracked in
-[`PROGRESS.md`](PROGRESS.md).
+battery) and the transformer to the racks, with a paced runner. A battery charge estimator,
+early load shedding, one cooling unit with a setpoint controller and a room temperature model
+are in, each with simulation results below. Metrics, a release check and a web page are still to
+come. Progress is tracked in [`PROGRESS.md`](PROGRESS.md).
 
 ## Try it
 
@@ -93,7 +93,7 @@ No figures yet: plotting is added at milestone M8. Every number below comes from
 - The battery stops at its 15 % floor, as designed.
 - **Finding:** the priority order buys almost nothing. Low-priority racks go off only about
   1 second before the critical ones, because racks are cut only once the battery is already empty.
-  Cutting low-priority racks early is the next milestone (M5c).
+  Cutting low-priority racks early (M5c, below) fixes this.
 - Reproduce: see the command at the top of
   [`results/m5_outage/summarize.py`](results/m5_outage/summarize.py).
 
@@ -146,6 +146,37 @@ What it does:
 - The 1 s and 60 s steps give worst errors of +0.51 and +0.81 points (seed 1), larger than at
   10 s; its noise setting was worked out for a 10 s step.
 - Reproduce: `.venv/bin/python results/m5b_ekf/measure.py`
+
+## Early load shedding (simulation results, M5c)
+
+What it does:
+- When the grid fails, the UPS sheds less important racks early, so the battery lasts longer for
+  the critical ones. Rules ([`control/shedding.py`](control/shedding.py)):
+  - auxiliary racks off below 60 % charge;
+  - non-critical racks limited (servers held at half load) below 45 %, off below 30 %;
+  - critical racks are never touched.
+- Racks come back only once the grid is back and the charge is 10 points above the threshold,
+  one step at a time, at most one change every 30 s.
+- The charge it acts on is either the true value or Troy's estimate (M5b).
+- Run: the M5 outage, 10 s step, 5 seeds for the estimate runs.
+  ([`results/m5c_shedding/`](results/m5c_shedding/))
+
+**When the critical racks lose power** (minutes after the grid fails)
+
+| Battery | No shedding | Shedding on the true charge | Shedding on the estimate (5 seeds) |
+|---|---|---|---|
+| As modelled | 58.0 | 68.0 | 67.8 |
+| Resistance twice the model's value | 55.8 | 65.8 | 72.0 |
+
+- In this simulation, shedding keeps the critical racks powered about 10 minutes longer.
+- With the estimate, the result matches the true-charge case when the battery is as modelled.
+- With double resistance, the estimate reads about 8 points low (M5b), so racks are shed about
+  8 minutes early (non-critical racks off at 42 min instead of 50). The critical racks then last
+  6 minutes *longer* than with a perfect sensor. A cautious error here costs non-critical service,
+  not critical uptime.
+- The 5 seeds give the same times to 0.1 minute: the sensor noise is small next to the 10 s step.
+- The thresholds are demonstration choices with no source (see Assumptions).
+- Reproduce: `.venv/bin/python results/m5c_shedding/measure.py`
 
 ## Room temperature after cooling fails (simulation results, M6)
 
