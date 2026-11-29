@@ -214,6 +214,24 @@ def soc_ekf(t: EkfTuning) -> Ekf:
     )
 
 
+def ekf_tuning() -> EkfTuning:
+    """Troy's EKF tuning, derived from the monitor noise (docs/REFERENCES_BATTERY_EKF_V2.md):
+    Q_z per update = (dt / (3600 Q_Ah))^2 sigma_I^2 at EKF_REFERENCE_DT_S, as q per second;
+    R = sigma_V^2 + (R0_pack sigma_I)^2. The 1 A bias is left out of Q on purpose (trap 9)."""
+    n_p = n_parallel()
+    q_ah = n_p * c.CELL_CAPACITY_AH
+    r0_pack = c.BATT_N_SERIES / n_p * c.CELL_R0_OHM
+    sigma_i, sigma_v = c.BATT_MONITOR_CURRENT_NOISE_A, c.BATT_MONITOR_VOLTAGE_NOISE_V
+    dt = c.EKF_REFERENCE_DT_S
+    return EkfTuning(
+        branch=c.EKF_BRANCH,
+        soc0=c.BATT_INITIAL_SOC_FRAC,
+        var0=c.EKF_INITIAL_SD_FRAC**2,
+        q_proc_per_s=(dt / (c.SECONDS_PER_HOUR * q_ah)) ** 2 * sigma_i**2 / dt,
+        r_meas=sigma_v**2 + (r0_pack * sigma_i) ** 2,
+    )
+
+
 def monitor_noise() -> InstrumentNoise:
     """The battery monitor from config (Eaton BHMS accuracy, SZ#57)."""
     return InstrumentNoise(

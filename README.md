@@ -265,6 +265,11 @@ an assumption in `config.py` is missing from this list.
   used here as DC. The real DC value is probably higher.
 - `CELL_R0_SENSITIVITY_FACTORS`: every battery result is also shown with double resistance.
 - `BATT_INITIAL_SOC_FRAC` = 100 %: the battery starts full, as a UPS battery normally is.
+- Battery charge estimator settings (Troy's EKF). Its noise settings are computed from the
+  monitor errors below by a published method; these three are choices:
+  - `EKF_INITIAL_SD_FRAC` = 5 %: how unsure the estimator is that the battery starts full.
+  - `EKF_REFERENCE_DT_S` = 10 s: the time step its noise setting is computed for.
+  - `EKF_BRANCH` = discharge: which of the two measured voltage curves it uses.
 - Battery monitor (what the charge estimator sees), from an Eaton monitor data sheet that gives
   only accuracy, not noise:
   - `BATT_MONITOR_CURRENT_RATING_A` = 100 A sensor, the smallest size above the pack's 60 A limit.

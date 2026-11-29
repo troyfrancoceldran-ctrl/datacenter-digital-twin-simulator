@@ -78,3 +78,15 @@ def test_estimator_without_battery_raises() -> None:
     sc = scenarios.build_m5_room(estimator=(NOISY, TUNING))
     with pytest.raises(ValueError):
         Engine(dataclasses.replace(sc, battery=None), 1)
+
+
+def test_ekf_tuning_is_derived_from_the_monitor_noise() -> None:
+    t = scenarios.ekf_tuning()
+    n_p = scenarios.n_parallel()
+    dt, q_ah = c.EKF_REFERENCE_DT_S, n_p * c.CELL_CAPACITY_AH
+    sigma_i, sigma_v = c.BATT_MONITOR_CURRENT_NOISE_A, c.BATT_MONITOR_VOLTAGE_NOISE_V
+    r0_pack = c.BATT_N_SERIES / n_p * c.CELL_R0_OHM
+    assert t.q_proc_per_s * dt == pytest.approx((dt * sigma_i / (3600 * q_ah)) ** 2)
+    assert t.r_meas == pytest.approx(sigma_v**2 + (r0_pack * sigma_i) ** 2)
+    assert (t.branch, t.soc0) == (c.EKF_BRANCH, c.BATT_INITIAL_SOC_FRAC)
+    assert t.var0 == pytest.approx(c.EKF_INITIAL_SD_FRAC**2)

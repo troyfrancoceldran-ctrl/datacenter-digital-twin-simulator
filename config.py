@@ -366,6 +366,22 @@ BATT_MONITOR_VOLTAGE_NOISE_V: Final[float] = (
     BATT_MONITOR_VOLTAGE_ACCURACY_FRAC * BATT_N_SERIES * CELL_V_MAX_V / 3
 )
 
+# --- Troy's EKF tuning (M5b; accepted 2026-11-29) ---------------------------------------------
+# No published universal Q/R exists for this filter (docs/REFERENCES_BATTERY_EKF_V2.md). Q and R
+# are derived in scenarios.ekf_tuning() by the cited method (Rzepka et al. 2021, Energies 14(13)
+# 3733, §3.2; Plett 2004 Part 2) from the monitor noise above; only these choices are new.
+
+# ASSUMPTION: the filter is 5 % (1 sigma) unsure that the battery is full at the start (D24).
+EKF_INITIAL_SD_FRAC: Final[float] = 0.05
+
+# ASSUMPTION: q is derived for a 10 s step (the M5b run's step); the cited per-update variance
+# scales with dt^2 while the filter's q scales with dt, so q is exact only at this step.
+EKF_REFERENCE_DT_S: Final[float] = 10.0
+
+# ASSUMPTION: the filter uses the discharge OCV branch, because outages discharge the battery and
+# that is when the estimate matters (ekf.py trap 8: the mismatch is measured, not hidden).
+EKF_BRANCH: Final[str] = "discharge"
+
 # ASSUMPTION: 10 min of ride-through at peak IT load, inside the 5-15 min vendor and trade
 # ranges (SZ#8-SZ#11); no standard (docs/SIZING.md step 5).
 RIDE_THROUGH_S: Final[float] = 10 * SECONDS_PER_MINUTE
