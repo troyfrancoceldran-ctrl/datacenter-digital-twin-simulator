@@ -1,4 +1,4 @@
-// Tests for web/lib.js with Node's built-in runner (no npm packages): node --test web/
+// Tests for web/lib.js with Node's built-in runner (no npm packages): node --test web/lib.test.cjs
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
