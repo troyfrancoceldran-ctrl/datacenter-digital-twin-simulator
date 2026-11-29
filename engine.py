@@ -34,6 +34,7 @@ from assets.cooling_unit import CoolingUnit
 from assets.pdu import FloorPdu
 from assets.ups import Ups
 from bus import Bus, DispatchFn, Record
+from control.base import Observation, SetpointController
 from estimation.ekf import Ekf
 from model import thermal
 
@@ -59,7 +60,8 @@ class Scenario:
     # built by scenarios.py (A5); the engine only supplies the seeded RNG (SPEC §9)
     instrument: Callable[[random.Random], BatteryInstrument] | None = None
     cooling: CoolingUnit | None = None
-    supply_setpoint_c: float | None = None
+    supply_setpoint_c: float | None = None  # fixed setpoint, or the controller's first one
+    setpoint_controller: SetpointController | None = None  # M7; None = fixed setpoint
 
 
 class Engine:
@@ -90,6 +92,10 @@ class Engine:
         self._room: thermal.ThermalState | None = None
         if scenario.supply_setpoint_c is not None:
             self._room = thermal.initial_state(scenario.supply_setpoint_c)
+        if scenario.setpoint_controller is not None and scenario.cooling is None:
+            raise ValueError("a setpoint controller needs the cooling unit")
+        self._setpoint_c = scenario.supply_setpoint_c
+        self._last_heat_w = 0.0
 
     @property
     def tick(self) -> int:
@@ -126,7 +132,7 @@ class Engine:
             i_a, v_v = self._instrument.read(battery)
             record["batt_soc_est_frac"] = ekf.update(i_a, v_v, dt_s)
             record["batt_soc_est_var"] = ekf.variance
-        cooling, setpoint = self._scenario.cooling, self._scenario.supply_setpoint_c
+        cooling, setpoint = self._scenario.cooling, self._setpoint_c
         if self._room is not None and cooling is not None and setpoint is not None:
             heat_w = (
                 float(record["p_it_served_w"])
@@ -134,6 +140,18 @@ class Engine:
                 + float(record["p_pdu_loss_w"])
             )
             powered = bool(record["grid_available"])
+            ctl = self._scenario.setpoint_controller
+            if ctl is not None:  # SPEC §5 step 2: start-of-tick room, last tick's setpoint and heat
+                obs = Observation(
+                    t_s,
+                    powered,
+                    self._room.inlet_c,
+                    self._room.return_c,
+                    setpoint,
+                    self._last_heat_w,
+                )
+                setpoint = self._setpoint_c = ctl.setpoint(obs)
+            self._last_heat_w = heat_w
             q_w, p_cool_w = cooling.operate(setpoint, self._room.return_c, powered, t_s)
             self._room = thermal.step(self._room, heat_w, q_w, dt_s)
             record.update(

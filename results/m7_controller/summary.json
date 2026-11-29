@@ -1,0 +1,78 @@
+[
+  {
+    "case": "normal_day",
+    "controller": false,
+    "dt_s": 10.0,
+    "inlet_mean_c": 20.895073733077492,
+    "inlet_min_c": 19.026385971768484,
+    "inlet_max_c": 22.71299565501911,
+    "share_inside_18_27": 1.0,
+    "setpoint_min_c": 13.615442102014573,
+    "setpoint_max_c": 13.615442102014573
+  },
+  {
+    "case": "normal_day",
+    "controller": false,
+    "dt_s": 60.0,
+    "inlet_mean_c": 20.895073819660528,
+    "inlet_min_c": 19.02615768346872,
+    "inlet_max_c": 22.713202852140142,
+    "share_inside_18_27": 1.0,
+    "setpoint_min_c": 13.615442102014573,
+    "setpoint_max_c": 13.615442102014573
+  },
+  {
+    "case": "normal_day",
+    "controller": true,
+    "dt_s": 10.0,
+    "inlet_mean_c": 25.0,
+    "inlet_min_c": 24.973054079844925,
+    "inlet_max_c": 25.02694632324711,
+    "share_inside_18_27": 1.0,
+    "setpoint_min_c": 15.877816246142604,
+    "setpoint_max_c": 19.616254895824344
+  },
+  {
+    "case": "normal_day",
+    "controller": true,
+    "dt_s": 60.0,
+    "inlet_mean_c": 25.000000000000004,
+    "inlet_min_c": 24.837485856008954,
+    "inlet_max_c": 25.161990390152997,
+    "share_inside_18_27": 1.0,
+    "setpoint_min_c": 15.87078526769585,
+    "setpoint_max_c": 19.624012358531946
+  },
+  {
+    "case": "outage",
+    "controller": false,
+    "dt_s": 10.0,
+    "inlet_at_outage_c": 19.326555689990393,
+    "s_to_27c": 1270.0,
+    "s_to_32c": 2650.0
+  },
+  {
+    "case": "outage",
+    "controller": false,
+    "dt_s": 60.0,
+    "inlet_at_outage_c": 19.326389042931666,
+    "s_to_27c": 1320.0,
+    "s_to_32c": 2700.0
+  },
+  {
+    "case": "outage",
+    "controller": true,
+    "dt_s": 10.0,
+    "inlet_at_outage_c": 24.986978900824518,
+    "s_to_27c": 30.0,
+    "s_to_32c": 1100.0
+  },
+  {
+    "case": "outage",
+    "controller": true,
+    "dt_s": 60.0,
+    "inlet_at_outage_c": 24.90965103952707,
+    "s_to_27c": 120.0,
+    "s_to_32c": 1200.0
+  }
+]

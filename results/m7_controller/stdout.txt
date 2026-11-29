@@ -1,0 +1,9 @@
+SIMULATION ONLY. M7: Troy's controller vs the fixed 13.6 C baseline, seed 1.
+day 2   fixed      dt=10s  inlet mean 20.90 C (min 19.03, max 22.71)  inside 18-27 C 100.0 %  setpoint 13.62-13.62 C
+day 2   fixed      dt=60s  inlet mean 20.90 C (min 19.03, max 22.71)  inside 18-27 C 100.0 %  setpoint 13.62-13.62 C
+day 2   controller dt=10s  inlet mean 25.00 C (min 24.97, max 25.03)  inside 18-27 C 100.0 %  setpoint 15.88-19.62 C
+day 2   controller dt=60s  inlet mean 25.00 C (min 24.84, max 25.16)  inside 18-27 C 100.0 %  setpoint 15.87-19.62 C
+outage  fixed      dt=10s  inlet at outage 19.33 C  to 27 C 21.2 min  to 32 C 44.2 min
+outage  fixed      dt=60s  inlet at outage 19.33 C  to 27 C 22.0 min  to 32 C 45.0 min
+outage  controller dt=10s  inlet at outage 24.99 C  to 27 C 0.5 min  to 32 C 18.3 min
+outage  controller dt=60s  inlet at outage 24.91 C  to 27 C 2.0 min  to 32 C 20.0 min
