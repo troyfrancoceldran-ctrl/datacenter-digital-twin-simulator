@@ -392,7 +392,7 @@ Where each value comes from: [`docs/M2_CONFIG_WORKSHEET.md`](docs/M2_CONFIG_WORK
 
 ## License
 
-- Code: [MIT](LICENSE).
+- Code: [MIT](LICENSE). Third-party exceptions are listed in [`NOTICE`](NOTICE).
 - `data/ocv/`: CC BY 4.0, derived from Fernando et al. (2023); see
   [`data/ocv/ATTRIBUTION.md`](data/ocv/ATTRIBUTION.md).
 - `web/vendor/uplot/`: uPlot, MIT, by Leon Sorokin.

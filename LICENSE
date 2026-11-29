@@ -19,12 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Exceptions (not covered by the MIT licence above):
-
-- data/ocv/ is derived from Fernando et al. (2023), "Relaxation data for commercial NMC and
-  LFP cells", Mendeley Data, doi:10.17632/y8nstxmdrg.1, licensed CC BY 4.0
-  (https://creativecommons.org/licenses/by/4.0/). See data/ocv/ATTRIBUTION.md.
-- web/vendor/uplot/ is uPlot by Leon Sorokin, MIT licence, see web/vendor/uplot/LICENSE.
