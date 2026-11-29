@@ -1,0 +1,13 @@
+SIMULATION ONLY. M5b: EKF estimate minus true SoC during the outage (percentage points).
+seed 1 dt=10s R0x1  worst +0.29  RMS 0.10  end -0.04  estimate when true hits 15 %: 15.28 %  filter 1-sigma at end 0.02
+seed 2 dt=10s R0x1  worst +0.27  RMS 0.09  end -0.05  estimate when true hits 15 %: 15.27 %  filter 1-sigma at end 0.02
+seed 3 dt=10s R0x1  worst +0.28  RMS 0.09  end -0.06  estimate when true hits 15 %: 15.27 %  filter 1-sigma at end 0.02
+seed 4 dt=10s R0x1  worst +0.27  RMS 0.09  end -0.04  estimate when true hits 15 %: 15.26 %  filter 1-sigma at end 0.02
+seed 5 dt=10s R0x1  worst +0.29  RMS 0.09  end -0.04  estimate when true hits 15 %: 15.29 %  filter 1-sigma at end 0.02
+seed 1 dt=10s R0x2  worst -13.90  RMS 8.59  end -0.04  estimate when true hits 15 %: 7.06 %  filter 1-sigma at end 0.02
+seed 2 dt=10s R0x2  worst -13.94  RMS 8.61  end -0.05  estimate when true hits 15 %: 7.04 %  filter 1-sigma at end 0.02
+seed 3 dt=10s R0x2  worst -13.93  RMS 8.61  end -0.06  estimate when true hits 15 %: 7.06 %  filter 1-sigma at end 0.02
+seed 4 dt=10s R0x2  worst -13.92  RMS 8.61  end -0.04  estimate when true hits 15 %: 7.03 %  filter 1-sigma at end 0.02
+seed 5 dt=10s R0x2  worst -13.95  RMS 8.62  end -0.05  estimate when true hits 15 %: 7.01 %  filter 1-sigma at end 0.02
+seed 1 dt=1s R0x1  worst +0.51  RMS 0.37  end +0.18  estimate when true hits 15 %: 15.30 %  filter 1-sigma at end 0.01
+seed 1 dt=60s R0x1  worst +0.81  RMS 0.25  end -0.38  estimate when true hits 15 %: 15.85 %  filter 1-sigma at end 0.03
