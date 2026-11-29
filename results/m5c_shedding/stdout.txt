@@ -1,0 +1,15 @@
+SIMULATION ONLY. M5c: minutes after the outage (true SoC % at that moment).
+no_shedding seed 1 R0x1  aux shed never  noncrit capped never  noncrit shed never  critical off  58.0
+true_soc    seed 1 R0x1  aux shed  28.8 (59.6 %)  noncrit capped  40.3 (44.6 %)  noncrit shed  51.3 (29.8 %)  critical off  68.0
+ekf         seed 1 R0x1  aux shed  28.8 (59.6 %)  noncrit capped  40.3 (44.6 %)  noncrit shed  51.5 (29.6 %)  critical off  67.8
+ekf         seed 2 R0x1  aux shed  28.8 (59.6 %)  noncrit capped  40.3 (44.6 %)  noncrit shed  51.5 (29.6 %)  critical off  67.8
+ekf         seed 3 R0x1  aux shed  28.8 (59.6 %)  noncrit capped  40.3 (44.6 %)  noncrit shed  51.5 (29.6 %)  critical off  67.8
+ekf         seed 4 R0x1  aux shed  28.8 (59.6 %)  noncrit capped  40.3 (44.6 %)  noncrit shed  51.5 (29.6 %)  critical off  67.8
+ekf         seed 5 R0x1  aux shed  28.8 (59.6 %)  noncrit capped  40.3 (44.6 %)  noncrit shed  51.5 (29.6 %)  critical off  67.8
+no_shedding seed 1 R0x2  aux shed never  noncrit capped never  noncrit shed never  critical off  55.8
+true_soc    seed 1 R0x2  aux shed  27.8 (59.7 %)  noncrit capped  39.0 (44.6 %)  noncrit shed  49.7 (29.8 %)  critical off  65.8
+ekf         seed 1 R0x2  aux shed  20.5 (70.6 %)  noncrit capped  31.3 (56.4 %)  noncrit shed  42.0 (42.0 %)  critical off  72.0
+ekf         seed 2 R0x2  aux shed  20.5 (70.6 %)  noncrit capped  31.3 (56.4 %)  noncrit shed  42.0 (42.0 %)  critical off  72.0
+ekf         seed 3 R0x2  aux shed  20.5 (70.6 %)  noncrit capped  31.3 (56.4 %)  noncrit shed  42.0 (42.0 %)  critical off  72.0
+ekf         seed 4 R0x2  aux shed  20.5 (70.6 %)  noncrit capped  31.3 (56.4 %)  noncrit shed  42.0 (42.0 %)  critical off  72.0
+ekf         seed 5 R0x2  aux shed  20.5 (70.6 %)  noncrit capped  31.3 (56.4 %)  noncrit shed  42.0 (42.0 %)  critical off  72.0
