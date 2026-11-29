@@ -99,11 +99,11 @@ from control.base import Observation, SetpointController
 class CoolingController(SetpointController):
     def __init__(self) -> None:
         if not lo < hi:
-            raise ValueError(f"need lo < hi, got {lo}, {hi}")
+            raise ValueError(f"Need lo < hi, got {lo}, {hi}.")
         if k <= 0:
-            raise ValueError(f"gain must be > 0, got {k}")
+            raise ValueError(f"Gain must be > 0, got {k}.")
         if not INLET_RECOMMENDED_MIN_C <= target <= INLET_RECOMMENDED_MAX_C:
-            raise ValueError(f"target must be inside 18-27 C, got {target}")
+            raise ValueError(f"Target must be inside 18-27 C, got {target}.")
         self._target = target
         self._k = k
         self._lo = lo
@@ -115,7 +115,7 @@ class CoolingController(SetpointController):
     def setpoint(self, obs: Observation) -> float:
         values = (obs.inlet_c, obs.return_c, obs.setpoint_c, obs.it_heat_w)
         if not all(mt.isfinite(x) for x in values):
-            raise ValueError(f"observation must be finite, got {values}")
+            raise ValueError(f"Observation must be finite, got {values}.")
         error = target - obs.inlet_c  # too hot -> negative -> setpoint goes down
         new = obs.setpoint_c + k * error  # velocity form: memory is obs.setpoint_c
         return min(max(new, lo), hi)  # clamp to [lo, hi]; also stops wind-up
