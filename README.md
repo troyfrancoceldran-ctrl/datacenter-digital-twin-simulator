@@ -291,7 +291,8 @@ computed by [`output/metrics.py`](output/metrics.py):
   of power, battery charge and rack inlet temperature. The browser computes nothing: every number
   is from the recorded run.
 - Same colours and fonts as Troy's lunar microgrid page, with a dark mode that follows your system.
-- **Open it:** double-click `web/index.html` (no server needed).
+- **Open it online:** https://troyfrancoceldran-ctrl.github.io/datacenter-digital-twin-simulator/
+- **Or locally:** double-click `web/index.html` (no server needed).
 - **Rebuild its data:** `.venv/bin/python tools/export_replay.py`
 - Charts use [uPlot](web/vendor/uplot/LICENSE) (MIT), saved in the repo, not loaded from the web.
   Fonts (IBM Plex) load from Google Fonts; without internet the page falls back to system fonts.
