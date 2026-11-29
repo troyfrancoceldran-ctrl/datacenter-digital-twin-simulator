@@ -34,6 +34,7 @@ from assets.rack import Rack
 from assets.server import NetworkSwitchModel, PsuModel, ServerModel
 from assets.ups import Ups
 from assets.utilisation import DailyCosineProfile
+from control.cooling import CoolingController
 from engine import Engine, Scenario
 from estimation.ekf import Ekf
 from output.sinks import JsonlSink, Sink
@@ -246,11 +247,15 @@ def build_m5_room(
     estimator: tuple[InstrumentNoise, EkfTuning] | None = None,
     cooling: bool = False,
     coast_tau_s: float = c.CRAH_COAST_TAU_S,
+    controller: bool = False,
 ) -> Scenario:
     """Grid -> UPS (Troy's dispatch) -> floor PDU -> racks. No cooling or thermal yet.
 
     ``estimator`` adds the instrument and Troy's EKF (M5b); ``cooling`` adds the CRAH and Troy's
-    room thermal model (M6) at the derived supply setpoint. Both are off by default."""
+    room thermal model (M6) at the derived supply setpoint; ``controller`` (needs ``cooling``)
+    lets Troy's M7 controller move that setpoint, starting from it. All off by default."""
+    if controller and not cooling:
+        raise ValueError("the setpoint controller needs cooling=True")
     rs, pdu = racks(), floor_pdu()
     return Scenario(
         name="m5_room",
@@ -265,6 +270,7 @@ def build_m5_room(
         instrument=None if estimator is None else battery_instrument(estimator[0]),
         cooling=cooling_unit(coast_tau_s) if cooling else None,
         supply_setpoint_c=sizing.supply_setpoint_c(rs, pdu) if cooling else None,
+        setpoint_controller=CoolingController() if controller else None,
     )
 
 
