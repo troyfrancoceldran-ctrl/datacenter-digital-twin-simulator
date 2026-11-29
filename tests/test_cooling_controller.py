@@ -82,23 +82,34 @@ def test_3_hotter_inlet_never_raises_the_setpoint(prev: float) -> None:
 # --- 4. closed loop ----------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize("start", ("lo", "hi"))
 @pytest.mark.parametrize("heat", (NIGHT_HEAT_W, PEAK_HEAT_W))
 @pytest.mark.parametrize("dt", (10.0, 60.0))
-def test_4_closed_loop_inlet_settles_in_the_ashrae_envelope(heat: float, dt: float) -> None:
+def test_4_closed_loop_inlet_settles_in_the_ashrae_envelope(
+    start: str, heat: float, dt: float
+) -> None:
+    # Start from the worst setpoint (each limit) so the controller has to act, then require the
+    # inlet inside 18-27 degC and steady (under 0.5 K swing) over the last simulated hour.
     ctl = _ctl()
     crah = scenarios.cooling_unit()
     lo, hi = needs(ctl.limits)
-    sp = (lo + hi) / 2
-    room = needs(thermal.initial_state, sp)
+    sp = lo if start == "lo" else hi
+    room = needs(thermal.initial_state, sp + heat / crah.m_dot_cp_w_per_k)
     n = round(6 * c.SECONDS_PER_HOUR / dt)
+    last_hour: list[float] = []
     for k in range(n):
         obs = Observation(k * dt, True, room.inlet_c, room.return_c, sp, heat)
         sp = needs(ctl.setpoint, obs)
         q, _ = crah.operate(sp, room.return_c, True, k * dt)
         room = needs(thermal.step, room, heat, q, dt)
         assert math.isfinite(room.inlet_c), f"blew up at tick {k}"
+        if k * dt >= 5 * c.SECONDS_PER_HOUR:
+            last_hour.append(room.inlet_c)
     tol = 1e-9  # the fixed baseline is designed to land exactly on 27 degC at the design peak
-    assert c.INLET_RECOMMENDED_MIN_C - tol <= room.inlet_c <= c.INLET_RECOMMENDED_MAX_C + tol
+    assert all(
+        c.INLET_RECOMMENDED_MIN_C - tol <= t <= c.INLET_RECOMMENDED_MAX_C + tol for t in last_hour
+    )
+    assert max(last_hour) - min(last_hour) < 0.5
 
 
 # --- 5. invalid observation --------------------------------------------------------------------

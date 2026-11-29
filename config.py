@@ -475,6 +475,28 @@ CRAH_COAST_TAU_SENSITIVITY_S: Final[tuple[float, ...]] = (0.0, 30.0)
 # effect on v1 results (C-8d).
 CRAH_RESTART_DELAY_S: Final[float] = 0.0
 
+# --- Cooling setpoint controller (M7, Troy's control/cooling.py; accepted 2026-11-29) -----------
+
+# SOURCE: Van Geet & Sickinger (NREL), "Best Practices Guide for Energy-Efficient Data Center
+# Design", U.S. DOE FEMP, July 2024 (SZ#58): keep intake air "as close to 80°F as possible ...
+# a setpoint of 77°F to 79°F may be the most practical approach". 77 degF = 25 degC, the low end
+# for margin below the 27 degC recommended maximum.
+# https://www.energy.gov/sites/default/files/2024-07/best-practice-guide-data-center-design.pdf
+COOLING_TARGET_INLET_C: Final[float] = 25.0
+
+# SOURCE: Trane AH-SLB024-EN p. 2, TR-COS-060-CW rated at 45 degF entering water: supply air
+# cannot be colder than the chilled water. 45 degF = 7.2 degC.
+# https://www.trane.com/content/dam/Trane/Commercial/global/products-systems/equipment/precisioncooling/AH-SLB024-EN_04242020.pdf
+COOLING_SETPOINT_MIN_C: Final[float] = 7.2
+
+# ASSUMPTION: supply air never warmer than the inlet target (Troy, 2026-11-29).
+COOLING_SETPOINT_MAX_C: Final[float] = COOLING_TARGET_INLET_C
+
+# ASSUMPTION: gain 0.05 degC of setpoint per degC of inlet error per tick, chosen before measuring
+# inside the range a scratch sweep found stable (0.02-1.0). Per tick: about 6x slower in real time
+# at dt 60 s than at 10 s.
+COOLING_GAIN_PER_TICK: Final[float] = 0.05
+
 
 # --- Shedding (D3a, SPEC §6), acting on estimated SoC (D8) -------------------------------------
 
