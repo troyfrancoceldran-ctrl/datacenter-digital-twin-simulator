@@ -19,10 +19,15 @@ M5 order inside step 4 (SPEC §5, D29):
     6. grid input = rectifier DC / eta_rect; Q from the rectifier input PF (1.00 -> 0 var)
 The battery must deliver what dispatch asked for (it asked within the view's limits); if it
 does not, the bus raises instead of continuing with an unbalanced DC link.
+
+Shedding (M5c, SPEC §6): step() may take one action per rack from the shedding controller:
+"on", "capped" (servers held at the cap utilisation, so they draw their measured power there) or
+"shed" (0 W). That power is p_shed_w; the whole-rack drop above still covers anything the
+battery cannot carry, as p_unserved_w.
 """
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 import schema
 from assets.base_asset import BatteryView, BranchLoad, DispatchResult, Load, PduResult, PowerSource
@@ -46,6 +51,8 @@ class Bus:
         battery: LiIonPack | None = None,
         dispatch: DispatchFn | None = None,
         tier_order: Sequence[str] = (),
+        shedding: bool = False,
+        cap_u_frac: float = 1.0,
     ) -> None:
         names = [r.name for r in racks]
         if len(set(names)) != len(names):
@@ -60,6 +67,8 @@ class Bus:
         self._battery = battery
         self._dispatch = dispatch
         self._rack_tags = tuple(names)
+        self._by_name = {r.name: r for r in racks}
+        self._cap_u = cap_u_frac
         if ups is not None:
             unknown = {r.tier for r in racks} - set(tier_order)
             if unknown:
@@ -70,21 +79,36 @@ class Bus:
             self._drop_order = tuple(
                 r.name for r in sorted(racks, key=lambda r: (-rank[r.tier], -idx[r.name]))
             )
+        self._shedding = shedding
         self._keys = (
             *schema.GRID_KEYS,
             *(schema.UPS_KEYS if ups is not None else ()),
             *schema.XFMR_KEYS,
             *schema.PDU_KEYS,
             *schema.rack_keys(self._rack_tags, schema.RACK_FIELDS_M3),
+            *(schema.rack_keys(self._rack_tags, schema.RACK_FIELDS_SHEDDING) if shedding else ()),
             *schema.TOTAL_KEYS,
         )
 
     def record_keys(self) -> tuple[str, ...]:
         return self._keys
 
-    def step(self, tick: int, t_s: float, dt_s: float) -> Record:
+    def step(
+        self, tick: int, t_s: float, dt_s: float, actions: Mapping[str, str] | None = None
+    ) -> Record:
         grid_up = self._grid.available_at(tick, dt_s)
-        demands = {r.name: r.demand(t_s) for r in self._racks}
+        actions = actions or {}
+        if actions and not self._shedding:
+            raise ValueError("this bus was built without shedding")
+        requested = {r.name: r.demand(t_s) for r in self._racks}
+        shed = {n for n, a in actions.items() if a == "shed"}
+        demands = dict(requested)
+        for n, a in actions.items():
+            if a == "capped":
+                u = min(requested[n].u_frac, self._cap_u)
+                demands[n] = self._by_name[n].demand_at_utilisation(u)
+            elif a not in ("on", "shed"):
+                raise ValueError(f"unknown action {a!r} for {n}")
 
         def loads_for(served: set[str]) -> list[BranchLoad]:
             return [
@@ -99,16 +123,21 @@ class Bus:
 
         vals: Record = {}
         if self._ups is None:
-            served = set(self._rack_tags) if grid_up else set()
+            served = set(self._rack_tags) - shed if grid_up else set()
             loads = loads_for(served)
             pdu = self._pdu.distribute(loads, energised=grid_up)
             p_grid, q_grid = pdu.p_in_w, pdu.q_in_var
         else:
-            served, loads, pdu, p_grid, q_grid, ups_vals = self._ups_path(grid_up, dt_s, loads_for)
+            served, loads, pdu, p_grid, q_grid, ups_vals = self._ups_path(
+                grid_up, dt_s, loads_for, set(self._rack_tags) - shed
+            )
             vals.update(ups_vals)
 
-        p_demand = sum(d.p_w for d in demands.values())
+        p_demand = sum(d.p_w for d in requested.values())
         p_served = sum(ld.p_w for ld in loads)
+        p_shed = sum(requested[n].p_w for n in shed) + sum(
+            requested[n].p_w - demands[n].p_w for n, a in actions.items() if a == "capped"
+        )
         vals.update(
             {
                 "grid_available": grid_up,
@@ -121,8 +150,8 @@ class Bus:
                 "i_imbalance_frac": pdu.i_imbalance_frac,
                 "p_it_demand_w": p_demand,
                 "p_it_served_w": p_served,
-                "p_shed_w": 0.0,
-                "p_unserved_w": p_demand - p_served,
+                "p_shed_w": p_shed,
+                "p_unserved_w": p_demand - p_served - p_shed,
             }
         )
         for x in schema.LINES:
@@ -136,12 +165,16 @@ class Bus:
         for ld in loads:
             d = demands[ld.rack]
             on = ld.rack in served
-            vals[schema.rack_key(ld.rack, "u_frac")] = d.u_frac
-            vals[schema.rack_key(ld.rack, "p_demand_w")] = d.p_w
+            vals[schema.rack_key(ld.rack, "u_frac")] = requested[ld.rack].u_frac
+            vals[schema.rack_key(ld.rack, "p_demand_w")] = requested[ld.rack].p_w
             vals[schema.rack_key(ld.rack, "p_served_w")] = ld.p_w
             vals[schema.rack_key(ld.rack, "q_served_var")] = ld.q_var
             vals[schema.rack_key(ld.rack, "p_psu_loss_w")] = d.p_psu_loss_w if on else 0.0
             vals[schema.rack_key(ld.rack, "p_nameplate_w")] = d.p_nameplate_w
+            if self._shedding:
+                capped = actions.get(ld.rack) == "capped"
+                vals[schema.rack_key(ld.rack, "shed")] = ld.rack in shed
+                vals[schema.rack_key(ld.rack, "cap_w")] = d.p_w if capped else 0.0
 
         if len(vals) != len(self._keys):
             extra = set(vals) - set(self._keys)
@@ -153,12 +186,13 @@ class Bus:
         grid_up: bool,
         dt_s: float,
         loads_for: Callable[[set[str]], list[BranchLoad]],
+        start: set[str],
     ) -> tuple[set[str], list[BranchLoad], PduResult, float, float, Record]:
         ups, battery, dispatch = self._ups, self._battery, self._dispatch
         assert ups is not None and battery is not None and dispatch is not None
 
-        served = set(self._rack_tags)
-        drop_queue = list(self._drop_order)
+        served = set(start)
+        drop_queue = [n for n in self._drop_order if n in served]
         energised = True
         while True:
             loads = loads_for(served)

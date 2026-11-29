@@ -35,6 +35,7 @@ from assets.server import NetworkSwitchModel, PsuModel, ServerModel
 from assets.ups import Ups
 from assets.utilisation import DailyCosineProfile
 from control.cooling import CoolingController
+from control.shedding import TierShedding
 from engine import Engine, Scenario
 from estimation.ekf import Ekf
 from output.sinks import JsonlSink, Sink
@@ -214,6 +215,17 @@ def soc_ekf(t: EkfTuning) -> Ekf:
     )
 
 
+def tier_shedding() -> TierShedding:
+    """M5c shedding thresholds from config (SPEC §6)."""
+    return TierShedding(
+        shed_aux=c.SHED_AUX_SOC_FRAC,
+        cap_noncrit=c.CAP_NONCRIT_SOC_FRAC,
+        shed_noncrit=c.SHED_NONCRIT_SOC_FRAC,
+        restore_margin=c.RESTORE_MARGIN_FRAC,
+        dwell_s=c.SHED_DWELL_S,
+    )
+
+
 def ekf_tuning() -> EkfTuning:
     """Troy's EKF tuning, derived from the monitor noise (docs/REFERENCES_BATTERY_EKF_V2.md):
     Q_z per update = (dt / (3600 Q_Ah))^2 sigma_I^2 at EKF_REFERENCE_DT_S, as q per second;
@@ -266,12 +278,14 @@ def build_m5_room(
     cooling: bool = False,
     coast_tau_s: float = c.CRAH_COAST_TAU_S,
     controller: bool = False,
+    shedding: bool = False,
 ) -> Scenario:
     """Grid -> UPS (Troy's dispatch) -> floor PDU -> racks. No cooling or thermal yet.
 
     ``estimator`` adds the instrument and Troy's EKF (M5b); ``cooling`` adds the CRAH and Troy's
     room thermal model (M6) at the derived supply setpoint; ``controller`` (needs ``cooling``)
-    lets Troy's M7 controller move that setpoint, starting from it. All off by default."""
+    lets Troy's M7 controller move that setpoint, starting from it; ``shedding`` adds the M5c
+    tier shedding (on the EKF estimate if ``estimator`` is given). All off by default."""
     if controller and not cooling:
         raise ValueError("the setpoint controller needs cooling=True")
     rs, pdu = racks(), floor_pdu()
@@ -289,6 +303,8 @@ def build_m5_room(
         cooling=cooling_unit(coast_tau_s) if cooling else None,
         supply_setpoint_c=sizing.supply_setpoint_c(rs, pdu) if cooling else None,
         setpoint_controller=CoolingController() if controller else None,
+        shed_controller=tier_shedding() if shedding else None,
+        cap_u_frac=c.CAP_LOAD_POINT_FRAC,
     )
 
 
