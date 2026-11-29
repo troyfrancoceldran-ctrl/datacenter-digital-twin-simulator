@@ -390,6 +390,13 @@ an assumption in `config.py` is missing from this list.
 
 Where each value comes from: [`docs/M2_CONFIG_WORKSHEET.md`](docs/M2_CONFIG_WORKSHEET.md) §10–§11.
 
+## License
+
+- Code: [MIT](LICENSE).
+- `data/ocv/`: CC BY 4.0, derived from Fernando et al. (2023); see
+  [`data/ocv/ATTRIBUTION.md`](data/ocv/ATTRIBUTION.md).
+- `web/vendor/uplot/`: uPlot, MIT, by Leon Sorokin.
+
 ## Who wrote what and AI use
 
 **What I did**
