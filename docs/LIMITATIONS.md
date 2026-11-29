@@ -15,9 +15,15 @@ Each entry gives what the limitation is, why it exists, and what it affects. R#n
 - No harmonics, transients, voltage sag or swell, or voltage dynamics. Voltages are nominal constants.
 - No protection: breakers are drawn on the SLD but never trip.
 - No peak shaving. No standard was found (R#15).
-- No SoC estimation (EKF). The battery state is known exactly.
-- The thermal model is lumped (D12, Troy's file). It has no spatial temperature field, so the web
-  page shows no room heat map.
+- Battery charge is estimated by a one-state EKF from a simulated monitor (M5b); the true charge is
+  also recorded, for comparison only.
+- The thermal model is lumped, with two nodes: room air and server mass (D12, Troy's file). It has
+  no spatial temperature field, so the web page shows no room heat map.
+- **The room is fully mixed:** rack inlet air equals the air returning to the CRAH. Real rooms with
+  hot and cold aisles feed the racks cooler air.
+- **No walls, floor or ceiling** store heat, and no heat leaves through them; servers never shut
+  down when they get hot. After a cooling failure the simulated room keeps warming for as long as
+  the UPS carries the servers (M6).
 
 ## Electrical sources
 
@@ -52,10 +58,16 @@ Each entry gives what the limitation is, why it exists, and what it affects. R#n
 ## Cooling
 
 - **The CRAH is one catalogue unit** (Trane TR-COS-060-CW-EC, 25.1 kW). Its fan power is the
-  **nominal motor rating** (3.6 hp), not measured input power, so fan power and simulated PUE are
-  likely pessimistic. Capacity is rated at 85 °F (29.4 °C) return air; other conditions differ. The
-  brochure prints no supply voltage. Part-load fan power uses the ideal affinity law (DOE tip sheet
-  notes real motors save less).
+  **nominal motor rating** (3.6 hp), not measured input power, and it runs at that power whenever
+  the grid is up (fixed airflow, no part-load curve). Capacity is rated at 85 °F (29.4 °C) return
+  air; other conditions differ. The brochure prints no supply voltage.
+- **No chiller plant**, lighting or UPS-room cooling is modelled, so the simulated PUE understates a
+  real one, and no cooling-energy comparison is possible (M8: 1.31 for both setpoint strategies).
+- **Room size** comes from a vendor rule of thumb (2.6 m² per rack, APC WP-144) and the TIA-942
+  *minimum* ceiling height (2.6 m), so the room volume is the smallest compliant one.
+- **Server thermal mass is borrowed:** each rack gets the mass of one rack in Erden's university
+  test room (4 × 95 kJ/K, a value the thesis itself calls an assumption from material
+  properties). Our servers are a different, newer model.
 - The **coast-down time constant** after power loss has no source (D20). Erden (2013) measures a
   70 s coil time constant only for chilled-water loss with fans running, a different event. The
   10 s value is estimated from his 30 s airflow change and is reported with 0 s and 30 s runs.
@@ -72,6 +84,11 @@ Each entry gives what the limitation is, why it exists, and what it affects. R#n
 
 - **Shed and restore thresholds**, dwell time and the cap level have no source (SZ#46). They are
   chosen so each tier acts in the outage run, not to optimise anything.
+- **Racks are shed or dropped whole.** Capping holds a rack's servers at their measured 50 % load
+  point; real systems can cap more finely.
+- **The cooling controller's gain acts per tick:** it reacts about 6× slower in real time at a 60 s
+  step than at 10 s. Its 25 °C inlet target (DOE/NREL guide) leaves less margin in an outage: the
+  room passes 32 °C after about 18 min instead of 44 (M7).
 - The switch power factor, the transformer loss split and the UPS rectifier/inverter split are
   assumptions with small effects (README).
 
@@ -99,8 +116,8 @@ Each entry gives what the limitation is, why it exists, and what it affects. R#n
   UPS gives all three for a 30 kW, 480 V, Li-ion setup.
 - **Coulombic efficiency** (0.999 charge, 1.0 discharge) is close to NMC811 lab results, not
   measured for MJ1. Self-discharge is not modelled.
-- **Internal resistance is the AC bound used as DC** (40 mΩ at 1 kHz). Results are also shown with
-  it doubled.
+- **Internal resistance is the AC bound used as DC** (40 mΩ at 1 kHz). The M5b and M5c results are
+  also shown with it doubled; the M5, M6 and M7 results are not.
 - **UPS charging rule** comes from the Galaxy VS brochure; reading "% of output power" as % of rating
   and the straight line between its points are assumptions.
 - **Internal resistance is constant.** The MJ1 datasheet's ≤40 mΩ is 1 kHz AC impedance, not a
@@ -109,7 +126,11 @@ Each entry gives what the limitation is, why it exists, and what it affects. R#n
   Discharge Current", not explicitly continuous.
 - **A one-state EKF cannot estimate sensor bias.** Voltage feedback limits drift but can leave a
   persistent SoC offset. This is measured and reported, not claimed away.
-- **Matched model:** the simulated battery and the EKF use the same model, so results are a software
-  demonstration, not validation against real battery dynamics.
+- **Nearly matched model:** the simulated battery and the EKF share the same cell data, except that
+  the EKF uses one OCV branch and the nominal resistance. Results are a software demonstration,
+  not validation against real battery dynamics.
+- **The EKF is overconfident:** it reports about 0.02 percentage points of uncertainty while its
+  real error is about 0.3 points, or 14 points when the battery resistance is doubled (M5b).
+- **EKF noise settings are derived for a 10 s step;** at 1 s and 60 s the error is larger.
 - **Sensor noise levels are assumptions.** Vendor accuracy specs are bounds, not noise standard
   deviations.
