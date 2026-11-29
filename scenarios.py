@@ -213,6 +213,15 @@ def soc_ekf(t: EkfTuning) -> Ekf:
     )
 
 
+def monitor_noise() -> InstrumentNoise:
+    """The battery monitor from config (Eaton BHMS accuracy, SZ#57)."""
+    return InstrumentNoise(
+        sigma_i_a=c.BATT_MONITOR_CURRENT_NOISE_A,
+        bias_a=c.BATT_MONITOR_CURRENT_BIAS_A,
+        sigma_v_v=c.BATT_MONITOR_VOLTAGE_NOISE_V,
+    )
+
+
 def battery_instrument(noise: InstrumentNoise) -> Callable[[random.Random], BatteryInstrument]:
     """The engine calls this with the instrument's seeded RNG (SPEC §9)."""
     return lambda rng: BatteryInstrument(rng, *noise)
