@@ -1,0 +1,3 @@
+SIMULATION ONLY. M8: day-2 metrics (kWh; simulated PUE excludes chiller and lighting).
+fixed_setpoint    IT 264.1  utility 282.5  cooling fan 64.4  UPS loss 12.6  simulated PUE 1.313  inlet max 22.71 C  above 27 C 0 s  below 18 C 0 s
+troys_controller  IT 264.1  utility 282.5  cooling fan 64.4  UPS loss 12.6  simulated PUE 1.313  inlet max 25.16 C  above 27 C 0 s  below 18 C 0 s
