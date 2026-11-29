@@ -13,3 +13,4 @@ than one table row. Each record names the PROGRESS.md decision it expands.
 | [0001](0001-dev-toolchain.md) | Dev toolchain and repo conventions | D13 | Accepted |
 | [0002](0002-web-charts-uplot.md) | uPlot for web time-series charts | D23 | Accepted |
 | [0003](0003-scipy-for-data-tools.md) | SciPy for offline data-preparation tools | B-3 | Accepted |
+| [0004](0004-matplotlib-for-result-figures.md) | matplotlib for result figures | D10, D13 | Accepted |

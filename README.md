@@ -6,9 +6,9 @@
 
 **Status: work in progress.** The power path runs from the grid through the UPS (with its Li-ion
 battery) and the transformer to the racks, with a paced runner. A battery charge estimator,
-early load shedding, one cooling unit with a setpoint controller and a room temperature model
-are in, each with simulation results below. Metrics, a release check and a web page are still to
-come. Progress is tracked in [`PROGRESS.md`](PROGRESS.md).
+early load shedding, one cooling unit with a setpoint controller, a room temperature model and
+run metrics are in, each with simulation results and figures below. A release check and a web
+page are still to come. Progress is tracked in [`PROGRESS.md`](PROGRESS.md).
 
 ## Try it
 
@@ -88,6 +88,8 @@ No figures yet: plotting is added at milestone M8. Every number below comes from
 | 10 s | 57.8 min | 58.0 min | 15.0039 % |
 | 60 s | 58.0 min | 58.0 min | 15.0122 % |
 
+![Battery charge falling to the 15 % floor about 58 minutes after the grid fails](docs/images/m5_outage_battery.png)
+
 - About 58 min of backup at the night-time load of this made-up room. The size comes from
   [`docs/SIZING.md`](docs/SIZING.md); nothing was tuned to reach it.
 - The battery stops at its 15 % floor, as designed.
@@ -136,6 +138,8 @@ What it does:
 | Battery as modelled (5 seeds) | +0.27 to +0.29 | 0.09–0.10 | 15.26–15.29 % |
 | Battery resistance twice the model's value (5 seeds) | −13.90 to −13.95 | 8.59–8.62 | 7.01–7.06 % |
 
+![Estimated charge running about 8 points below the true charge when the battery resistance is doubled](docs/images/m5b_estimate_r0x2.png)
+
 - When the estimator's battery model is right, the estimate stays within about 0.3 points of the
   truth, even with the 1 A sensor error. The voltage keeps pulling it back.
 - **When the real battery's resistance is double what the estimator assumes, the estimate is up
@@ -168,6 +172,8 @@ What it does:
 | As modelled | 58.0 | 68.0 | 67.8 |
 | Resistance twice the model's value | 55.8 | 65.8 | 72.0 |
 
+![Critical racks lose power at 58 minutes without shedding and at 68 minutes with early shedding](docs/images/m5c_critical_served.png)
+
 - In this simulation, shedding keeps the critical racks powered about 10 minutes longer.
 - With the estimate, the result matches the true-charge case when the battery is as modelled.
 - With double resistance, the estimate reads about 8 points low (M5b), so racks are shed about
@@ -198,6 +204,8 @@ What the simulated room does:
 | 0 s (stops at once) | 19.3 °C | 20.8 min | 43.8 min |
 | 10 s (used for results) | 19.3 °C | 20.9 min | 44.0 min |
 | 30 s | 19.3 °C | 21.3 min | 44.4 min |
+
+![Rack inlet rising from 19 °C past 27 °C at about 21 minutes and 32 °C at about 44 minutes after cooling fails](docs/images/m6_room_inlet.png)
 
 - In this simulation, the room passes the allowable 32 °C limit about 44 minutes after the cooling
   fails. The UPS battery carries the servers for about 58 minutes (M5), so the room overheats
@@ -237,6 +245,10 @@ What changes:
 | Fixed setpoint | 19.3 °C | 21 min | 44 min |
 | Troy's controller | 25.0 °C | 0.5 min | 18 min |
 
+![Over a day the fixed setpoint lets the inlet swing between 19 and 23 °C while the controller holds 25 °C](docs/images/m7_inlet_day.png)
+
+![After cooling fails the controlled room passes 32 °C at about 18 minutes, the fixed-setpoint room at about 44](docs/images/m7_inlet_outage.png)
+
 - The controller holds the inlet steady at its target all day; the fixed setpoint lets it drift
   by about 4 K with the server load.
 - **Trade-off:** a warmer room has less margin when cooling fails. In this simulation the room
@@ -245,6 +257,25 @@ What changes:
   is not modelled, so this simulation cannot show any energy saving.
 - 10 s time step; 60 s gives the same day results to within 0.2 K and outage times within 2 min.
 - Reproduce: `.venv/bin/python results/m7_controller/measure.py`
+
+## Energy and simulated PUE (simulation results, M8)
+
+One simulated day with the grid up (day 2, 60 s step; [`results/m8_metrics/`](results/m8_metrics/)),
+computed by [`output/metrics.py`](output/metrics.py):
+
+| Run | IT energy | Utility energy | Cooling fan | UPS losses | Simulated PUE |
+|---|---|---|---|---|---|
+| Fixed setpoint | 264.1 kWh | 282.5 kWh | 64.4 kWh | 12.6 kWh | 1.31 |
+| Troy's controller | 264.1 kWh | 282.5 kWh | 64.4 kWh | 12.6 kWh | 1.31 |
+
+- PUE = (utility energy + cooling electricity) ÷ IT energy, counted only while the grid is up.
+- **Read it as a simulated number, not a real PUE.** The chiller plant, lighting and the UPS
+  room's own cooling are not modelled, so a real room would score higher.
+- Both runs score the same because the cooling fan always runs at full power here. This model
+  cannot show whether the controller saves energy.
+- Reproduce: `.venv/bin/python results/m8_metrics/measure.py`
+- Figures: `.venv/bin/python results/figures/make_figures.py` (needs
+  `pip install -r requirements-tools.txt`; see [ADR 0004](docs/adr/0004-matplotlib-for-result-figures.md)).
 
 ## Assumptions
 

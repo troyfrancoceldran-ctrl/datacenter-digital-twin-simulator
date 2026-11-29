@@ -1,0 +1,30 @@
+{
+  "fixed_setpoint": {
+    "duration_s": 86400.0,
+    "it_served_kwh": 264.1438278904574,
+    "it_unserved_kwh": 0.0,
+    "it_shed_kwh": 0.0,
+    "utility_kwh": 282.45036202917015,
+    "cooling_kwh": 64.42847135999999,
+    "ups_loss_kwh": 12.575123040604113,
+    "simulated_pue": 1.3132195295247393,
+    "inlet_max_c": 22.713202852140142,
+    "s_above_27c": 0,
+    "s_above_32c": 0,
+    "s_below_18c": 0
+  },
+  "troys_controller": {
+    "duration_s": 86400.0,
+    "it_served_kwh": 264.1438278904574,
+    "it_unserved_kwh": 0.0,
+    "it_shed_kwh": 0.0,
+    "utility_kwh": 282.45036202917015,
+    "cooling_kwh": 64.42847135999999,
+    "ups_loss_kwh": 12.575123040604113,
+    "simulated_pue": 1.3132195295247393,
+    "inlet_max_c": 25.161990390152997,
+    "s_above_27c": 0,
+    "s_above_32c": 0,
+    "s_below_18c": 0
+  }
+}
