@@ -135,8 +135,8 @@ class Bus:
 
         p_demand = sum(d.p_w for d in requested.values())
         p_served = sum(ld.p_w for ld in loads)
-        p_shed = sum(requested[n].p_w for n in shed) + sum(
-            requested[n].p_w - demands[n].p_w for n, a in actions.items() if a == "capped"
+        p_shed = sum((requested[n].p_w for n in shed), 0.0) + sum(  # 0.0 start: float even if empty
+            (requested[n].p_w - demands[n].p_w for n, a in actions.items() if a == "capped"), 0.0
         )
         vals.update(
             {

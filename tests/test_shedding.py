@@ -147,3 +147,9 @@ def test_bus_refuses_actions_without_shedding() -> None:
     e = Engine(scenarios.build_m5_room(), 1)
     with pytest.raises(ValueError):
         e._bus.step(0, 0.0, 10.0, {"RACK-CA2": "shed"})
+
+
+def test_p_shed_is_a_float_even_without_shedding() -> None:
+    # sum() of nothing is the int 0, which would write "0" instead of "0.0" to the raw JSONL
+    rec = Engine(scenarios.build_m5_room(), 1).step(10.0)
+    assert isinstance(rec["p_shed_w"], float)

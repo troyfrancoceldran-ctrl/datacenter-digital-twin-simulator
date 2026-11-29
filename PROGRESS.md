@@ -313,4 +313,9 @@ files, so Claude Code can build them while Troy works on M5–M7.
   Six README figures from the committed raw results (`results/figures/make_figures.py`). Day-2
   simulated PUE 1.31 for both the fixed setpoint and Troy's controller: the fan runs at constant
   power and the chiller is not modelled, so no energy comparison is possible. 846 tests pass.
+- 2026-11-29: M9 prep. Reran every measurement script (M5 outage and recharge, M5b, M5c, M6, M7,
+  M8) and the figure script over the committed results: all raw files, summaries, stdout and PNGs
+  came out byte-identical, after one fix (p_shed_w was written as "0" instead of "0.0" since M5c;
+  equal values, different bytes). M4 not rerun: it measures this machine's wall-clock timing.
+  LIMITATIONS brought up to date. v1.0 waits for W1 and W2 (Troy).
 
