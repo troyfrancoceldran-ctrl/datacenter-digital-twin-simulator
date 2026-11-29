@@ -228,6 +228,14 @@ an assumption in `config.py` is missing from this list.
   used here as DC. The real DC value is probably higher.
 - `CELL_R0_SENSITIVITY_FACTORS`: every battery result is also shown with double resistance.
 - `BATT_INITIAL_SOC_FRAC` = 100 %: the battery starts full, as a UPS battery normally is.
+- Battery monitor (what the charge estimator sees), from an Eaton monitor data sheet that gives
+  only accuracy, not noise:
+  - `BATT_MONITOR_CURRENT_RATING_A` = 100 A sensor, the smallest size above the pack's 60 A limit.
+  - `BATT_MONITOR_CURRENT_BIAS_A` = 1 A: the full ±1 % accuracy as a constant error, reading
+    slightly high.
+  - `BATT_MONITOR_CURRENT_NOISE_A` = 0.33 A random error (3 × noise = the accuracy bound).
+  - `BATT_MONITOR_VOLTAGE_NOISE_V` = 0.18 V random error, from a sensor spec meant for lead-acid
+    blocks, applied to the whole Li-ion pack (a weak match).
 - When the battery cannot carry the whole load, whole racks are switched off, lowest priority
   first. Real systems may cut power more finely.
 - The UPS rectifier has no power limit in this model.

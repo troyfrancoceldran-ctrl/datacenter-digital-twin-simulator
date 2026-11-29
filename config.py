@@ -334,6 +334,38 @@ BATT_SOC_MIN_FRAC: Final[float] = 0.15
 # use (D24). Starts on the charge branch of the OCV table.
 BATT_INITIAL_SOC_FRAC: Final[float] = 1.0
 
+# --- Battery monitor feeding the SoC estimator (M5b, D8d; Troy accepted 2026-11-29) -------------
+# Eaton, "Battery Health Monitoring System" technical data sheet (SZ#57;
+# https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/backup-power-ups/technical-data-sheet-battery-health-monitoring-system.pdf).
+# Read 2026-11-29. "Accuracy" there is a worst-case bound; the data sheet gives no noise figure.
+
+# SOURCE: Eaton BHMS data sheet (SZ#57), string sensor 1DCEM (Hall effect): "Accuracy +/- 1% of
+# full-scale".
+BATT_MONITOR_CURRENT_ACCURACY_FRAC: Final[float] = 0.01
+
+# ASSUMPTION: 100 A sensor, the smallest Eaton rating (50/100/.../500 A, SZ#57) above the pack's
+# 60 A discharge limit (6 parallel cells x 10 A, computed in sizing.py).
+BATT_MONITOR_CURRENT_RATING_A: Final[float] = 100.0
+
+# ASSUMPTION: the full worst-case accuracy as a constant bias, sign positive (reads more discharge
+# than true, so the estimate runs low: the cautious side).
+BATT_MONITOR_CURRENT_BIAS_A: Final[float] = (
+    BATT_MONITOR_CURRENT_ACCURACY_FRAC * BATT_MONITOR_CURRENT_RATING_A
+)
+
+# ASSUMPTION: random current noise with 3 sigma equal to the accuracy bound.
+BATT_MONITOR_CURRENT_NOISE_A: Final[float] = BATT_MONITOR_CURRENT_BIAS_A / 3
+
+# SOURCE: Eaton BHMS data sheet (SZ#57), 2 V block voltage sensor: "Relative Accuracy 0.1% of Full
+# Scale Value". A lead-acid block sensor, used here for the Li-ion string (weak match, README).
+BATT_MONITOR_VOLTAGE_ACCURACY_FRAC: Final[float] = 0.001
+
+# ASSUMPTION: voltage noise with 3 sigma equal to 0.1 % of the pack's full-charge voltage
+# (128 x 4.2 V); the block-sensor spec applied to the whole string.
+BATT_MONITOR_VOLTAGE_NOISE_V: Final[float] = (
+    BATT_MONITOR_VOLTAGE_ACCURACY_FRAC * BATT_N_SERIES * CELL_V_MAX_V / 3
+)
+
 # ASSUMPTION: 10 min of ride-through at peak IT load, inside the 5-15 min vendor and trade
 # ranges (SZ#8-SZ#11); no standard (docs/SIZING.md step 5).
 RIDE_THROUGH_S: Final[float] = 10 * SECONDS_PER_MINUTE
