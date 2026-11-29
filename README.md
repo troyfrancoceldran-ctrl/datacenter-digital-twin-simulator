@@ -155,6 +155,37 @@ What the simulated room does:
 - The room is treated as fully mixed: rack inlet air equals the air going back to the cooling
   unit. Real rooms with hot/cold aisles feed the racks cooler air.
 
+## Cooling controller vs fixed setpoint (simulation results, M7)
+
+What changes:
+- **Fixed setpoint (baseline):** the cooling unit always blows 13.6 °C air.
+- **Troy's controller** ([`control/cooling.py`](control/cooling.py)): every tick it nudges the
+  supply air warmer or colder to hold the rack inlet at 25 °C, the low end of the DOE/NREL
+  guide's 77–79 °F advice.
+
+**A normal day** (day 2, after a day of warm-up; [`results/m7_controller/`](results/m7_controller/))
+
+| Run | Rack inlet (mean) | Rack inlet (range) | Time inside 18–27 °C |
+|---|---|---|---|
+| Fixed setpoint | 20.9 °C | 19.0–22.7 °C | 100 % |
+| Troy's controller | 25.0 °C | 25.0–25.0 °C (±0.03 K) | 100 % |
+
+**When the grid fails at 00:30** (cooling stops; the servers keep running on the UPS)
+
+| Run | Inlet when power fails | Passes 27 °C after | Passes 32 °C after |
+|---|---|---|---|
+| Fixed setpoint | 19.3 °C | 21 min | 44 min |
+| Troy's controller | 25.0 °C | 0.5 min | 18 min |
+
+- The controller holds the inlet steady at its target all day; the fixed setpoint lets it drift
+  by about 4 K with the server load.
+- **Trade-off:** a warmer room has less margin when cooling fails. In this simulation the room
+  passes the 32 °C limit about 26 minutes sooner with the controller.
+- **No energy comparison:** the cooling fan runs at full power in both runs and the chiller plant
+  is not modelled, so this simulation cannot show any energy saving.
+- 10 s time step; 60 s gives the same day results to within 0.2 K and outage times within 2 min.
+- Reproduce: `.venv/bin/python results/m7_controller/measure.py`
+
 ## Assumptions
 
 Every number in [`config.py`](config.py) cites a source or is listed here. These are choices made
