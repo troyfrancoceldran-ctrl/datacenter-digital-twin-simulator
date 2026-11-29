@@ -86,6 +86,9 @@ Each entry gives what the limitation is, why it exists, and what it affects. R#n
   chosen so each tier acts in the outage run, not to optimise anything.
 - **Racks are shed or dropped whole.** Capping holds a rack's servers at their measured 50 % load
   point; real systems can cap more finely.
+- **Capping does nothing at night:** the servers then run at about 10-15 % load, below the 50 %
+  cap, so a "capped" rack draws exactly what it would uncapped (seen in the W1 showcase run).
+  Only shedding saves battery energy at night. Reported, not changed (CAP_LOAD_POINT_FRAC).
 - **The cooling controller's gain acts per tick:** it reacts about 6× slower in real time at a 60 s
   step than at 10 s. Its 25 °C inlet target (DOE/NREL guide) leaves less margin in an outage: the
   room passes 32 °C after about 18 min instead of 44 (M7).

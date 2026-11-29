@@ -181,6 +181,8 @@ What it does:
   6 minutes *longer* than with a perfect sensor. A cautious error here costs non-critical service,
   not critical uptime.
 - The 5 seeds give the same times to 0.1 minute: the sensor noise is small next to the 10 s step.
+- **Capping saves nothing at night:** the servers already run below the 50 % cap level, so only
+  shedding cuts the load in this outage.
 - The thresholds are demonstration choices with no source (see Assumptions).
 - Reproduce: `.venv/bin/python results/m5c_shedding/measure.py`
 
@@ -276,6 +278,23 @@ computed by [`output/metrics.py`](output/metrics.py):
 - Reproduce: `.venv/bin/python results/m8_metrics/measure.py`
 - Figures: `.venv/bin/python results/figures/make_figures.py` (needs
   `pip install -r requirements-tools.txt`; see [ADR 0004](docs/adr/0004-matplotlib-for-result-figures.md)).
+
+## Replay web page (W1)
+
+![Replay page during the outage: single-line diagram, battery, racks capped and shed, phase currents and energy so far](docs/images/w1_replay.png)
+
+- A page that plays back one recorded run of the simulation, like a video with a time slider.
+- The run has everything switched on: the grid fails at 00:30 and returns at 01:30, the battery
+  carries the servers, the estimate tracks the battery, racks are shed and restored, and the room
+  warms without cooling.
+- It shows a live single-line diagram, the racks' states, phase currents, energy so far, and charts
+  of power, battery charge and rack inlet temperature. The browser computes nothing: every number
+  is from the recorded run.
+- Same colours and fonts as Troy's lunar microgrid page, with a dark mode that follows your system.
+- **Open it:** double-click `web/index.html` (no server needed).
+- **Rebuild its data:** `.venv/bin/python tools/export_replay.py`
+- Charts use [uPlot](web/vendor/uplot/LICENSE) (MIT), saved in the repo, not loaded from the web.
+  Fonts (IBM Plex) load from Google Fonts; without internet the page falls back to system fonts.
 
 ## Assumptions
 
