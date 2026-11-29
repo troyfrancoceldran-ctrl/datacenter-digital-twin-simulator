@@ -207,6 +207,11 @@ an assumption in `config.py` is missing from this list.
   values, so you can see how much this guess matters.
 - `CRAH_RESTART_DELAY_S` = 0 s: no delay when power returns. It never comes into play in v1 runs.
 
+**Cooling controller (Troy's, M7)**
+- `COOLING_SETPOINT_MAX_C` = 25 °C: the supply air is never warmer than the inlet target.
+- `COOLING_GAIN_PER_TICK` = 0.05: how hard the controller corrects each tick, chosen before
+  measuring. It acts per tick, so it reacts about 6× slower in real time at 60 s steps.
+
 **Small equipment details**
 - `PSU_EFF_HOLD_BELOW_FIRST_POINT`: below 10 % load, power-supply efficiency stays at its 10 %
   value. This only changes reported losses, not power drawn.
