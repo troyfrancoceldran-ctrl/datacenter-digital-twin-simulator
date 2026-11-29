@@ -176,6 +176,8 @@ files, so Claude Code can build them while Troy works on M5–M7.
 
 **Rule (Troy, 2026-11-10): major design updates and M10 wait until v1.0 is tagged.**
 
+**Rule (Troy, 2026-11-29): v1.0 is tagged only after the web pages W1 and W2 are done.**
+
 - [ ] **M10: AI cooling setpoint optimizer** (only after v1.0 is tagged; needs D14 and a
       dependency decision)
       - Trained only on simulation output.
