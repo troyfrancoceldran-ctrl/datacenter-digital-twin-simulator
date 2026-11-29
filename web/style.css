@@ -1,0 +1,90 @@
+/* Replay page (W1). */
+/* Same tokens as the lunar microgrid page (Jarvis/lunar_microgrid_sim/web/sld.html, read-only;
+   re-derived, D9): light on bare :root, dark by system setting or data-theme="dark".
+   Dark orange and green are a step deeper than lunar's so chart lines pass the colour checks. */
+:root {
+  --page: #e4e4e1; --surface: #f9f9f8; --surface-2: #efefec;
+  --ink: #131314; --ink-2: #56585c; --faint: #c5c5c1; --line: #dcdcd8; --grid: #d9d9d5;
+  --series-1: #1963a4; --series-2: #d67510; --series-3: #2ba07e; --critical: #b13328;
+  --good: var(--series-3); --warning: var(--series-2); --serious: var(--series-1);
+  --dead: var(--faint); --bus: #131314;
+  --shadow: 2px 3px 0 rgba(19,19,20,.07);
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #08090b; --surface: #101216; --surface-2: #15181d;
+    --ink: #e9ebee; --ink-2: #8d939c; --faint: #2b2f36; --line: #1d2026; --grid: #1d2026;
+    --series-1: #207db6; --series-2: #e08419; --series-3: #2fae87; --critical: #e22e31;
+    --bus: #cdd2d9; --shadow: 2px 3px 0 rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"] {
+  --page: #08090b; --surface: #101216; --surface-2: #15181d;
+  --ink: #e9ebee; --ink-2: #8d939c; --faint: #2b2f36; --line: #1d2026; --grid: #1d2026;
+  --series-1: #207db6; --series-2: #e08419; --series-3: #2fae87; --critical: #e22e31;
+  --bus: #cdd2d9; --shadow: 2px 3px 0 rgba(0,0,0,.5);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.5 var(--font-sans);
+}
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 0 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+.sub, .muted, .legend-note, .scenario { color: var(--ink-2); font-size: 13px; margin: 4px 0 0; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; }
+.badge { border: 2px solid var(--critical); color: var(--critical); font: 600 13px var(--font-mono); border-radius: 6px; padding: 4px 10px; letter-spacing: .06em; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 0 16px; }
+.controls button, .controls select { font: inherit; color: var(--ink); padding: 6px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+.controls button { min-width: 80px; }
+#slider { flex: 1 1 240px; accent-color: var(--series-1); }
+#clock { font: 600 15px var(--font-mono); min-width: 48px; }
+.scenario { padding: 0 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; padding: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; box-shadow: var(--shadow); }
+.sld-card { grid-column: 1 / -1; }
+.wide { grid-column: 1 / -1; }
+#sld { overflow-x: auto; }
+#sld svg { width: 100%; min-width: 680px; height: auto; display: block; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0 0 12px; }
+.tiles div { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+.tiles dt { font-size: 12px; color: var(--ink-2); }
+.tiles dd { margin: 0; font: 500 18px var(--font-mono); }
+.racks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; }
+.racks li { border: 1px solid var(--line); border-left: 6px solid var(--dead); border-radius: 6px; padding: 4px 8px; font-size: 13px; }
+.racks li b { display: block; }
+.racks li.on { border-left-color: var(--good); }
+.racks li.capped { border-left-color: var(--warning); }
+.racks li.shed { border-left-color: var(--serious); }
+.racks li.off { border-left-color: var(--critical); }
+.st { display: inline-block; padding: 0 6px; border-radius: 4px; border-left: 6px solid; font-size: 12px; }
+.st-on { border-color: var(--good); } .st-capped { border-color: var(--warning); }
+.st-shed { border-color: var(--serious); } .st-off { border-color: var(--critical); }
+.phases { display: grid; gap: 6px; }
+.phase { display: grid; grid-template-columns: 56px 1fr 64px; align-items: center; gap: 8px; font-size: 13px; }
+.phase .bar { height: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+.phase .fill { height: 100%; background: var(--series-1); border-radius: 99px; }
+.phase .val { text-align: right; font-family: var(--font-mono); }
+.foot { color: var(--ink-2); font-size: 12px; padding: 0 16px 24px; }
+.foot a { color: var(--series-1); }
+/* SLD */
+.sld-box { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; rx: 6; }
+.sld-line { stroke: var(--bus); stroke-width: 2.5; fill: none; }
+.sld-line.dead { stroke: var(--dead); stroke-dasharray: 6 5; }
+.sld-line.batt { stroke: var(--series-2); }
+.sld-name { font: 600 12px var(--font-sans); fill: var(--ink); }
+.sld-val { font: 11.5px var(--font-mono); fill: var(--ink-2); }
+.sld-rack.on { fill: color-mix(in srgb, var(--good) 14%, var(--surface)); }
+.sld-rack.capped { fill: color-mix(in srgb, var(--warning) 18%, var(--surface)); }
+.sld-rack.shed { fill: color-mix(in srgb, var(--serious) 16%, var(--surface)); }
+.sld-rack.off { fill: color-mix(in srgb, var(--critical) 18%, var(--surface)); }
+@media (max-width: 520px) {
+  .top { flex-direction: column; align-items: flex-start; }
+  .tiles dd { font-size: 16px; }
+}
+/* uPlot legend and axes follow the theme */
+.u-legend { color: var(--ink); font-size: 12px; }

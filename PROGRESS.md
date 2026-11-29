@@ -48,7 +48,7 @@ Taken from `CLAUDE.md`. That file wins if the two ever disagree.
 | D12 | Thermal integration scheme and the one-tick cooling lag | **Troy decides**, because it is his file. The spec will state the stability trap. | OPEN |
 | D13 | Professional practice toolchain | Runtime: stdlib only. Dev only: `pytest`, `pytest-cov`, `ruff` (lint and format), `mypy`. Plus `pyproject.toml`, Conventional Commits, `CHANGELOG.md`, decision records in `docs/adr/`, and a GitHub Actions CI file (it runs when Troy pushes). | **ACCEPTED 2026-11-04**. Any further dependency still needs Troy's approval. |
 | D14 | What "AI-driven cooling setpoint optimizer" means here | v1 ships a fixed-setpoint baseline. The optimizer is a later milestone (M10), trained and evaluated **only on this simulation's output**. The README may say "inspired by the published DeepMind/Google approach". It may not say "modeled on", "matches" or anything about savings unless that is measured in-repo against the baseline across several seeds (CLAUDE.md). | OPEN, Troy |
-| D15 | The screenshot file | Commit it as `docs/images/core_idea.png`. It is currently untracked at the repo root, and its filename contains a non-ASCII space. | **ACCEPTED 2026-11-04** |
+| D15 | The screenshot file | Commit it as `docs/images/core_idea.png`. It is currently untracked at the repo root, and its filename contains a non-ASCII space. | **ACCEPTED 2026-11-04**. Troy confirmed on 2026-11-29 that the image is his own work. |
 | D16 | References | Troy searches for the references himself and shares the ones needed. Claude Code opens each shared link and checks it before it is cited in the README, `docs/REFERENCES.md` or `config.py`. | **LIST RECEIVED 2026-11-04** as `docs/REFERENCES.md` (Troy's file, unchanged). Link check done; content is checked per constant at M2. |
 | D17 | Grid region | US/Canada 60 Hz. ANSI/NEMA C84.1 (REFERENCES #6) covers the US. Canadian voltages need CSA C235, which is not in the list yet (UNVERIFIED). | **ACCEPTED 2026-11-04**. v1 cites C84.1; Canada is added only once a CSA C235 source is shared. |
 | D18 | The term "digital twin" | Keep the project name. The README adds one sentence saying it is a simulation with no physical counterpart or live data, citing the definitions (REFERENCES #43, #45). | **ACCEPTED 2026-11-04**. The sentence is written at M9. |
@@ -159,7 +159,7 @@ files, so Claude Code can build them while Troy works on M5–M7.
       - Every number is re-run to confirm it reproduces before publishing.
       - **Troy pushes.**
 
-- [ ] **W1: Web page v1, replay** (Claude; after M8; D23, ADR 0002)
+- [x] **W1: Web page v1, replay** (Claude; after M8; D23, ADR 0002)
       - A static page that replays a recorded JSONL run and can be hosted on GitHub Pages. Every view
         says "simulation".
       - Views: SVG single-line diagram (SPEC §2a) with live values; 3-phase panel (bars, imbalance,
@@ -318,4 +318,10 @@ files, so Claude Code can build them while Troy works on M5–M7.
   came out byte-identical, after one fix (p_shed_w was written as "0" instead of "0.0" since M5c;
   equal values, different bytes). M4 not rerun: it measures this machine's wall-clock timing.
   LIMITATIONS brought up to date. v1.0 waits for W1 and W2 (Troy).
+- 2026-11-29: W1 done. `web/` replay page (SLD, status, racks, phase currents, energy and
+  simulated PUE, three uPlot charts) playing back a showcase run exported by
+  `tools/export_replay.py`; lunar theme with dark mode (Troy's request); uPlot 1.6.32 vendored;
+  JS helpers tested with `node --test web/` (now in CI). MIT licence added (Troy). Finding from
+  the showcase: capping saves nothing at night (utilisation below the 50 % cap); reported, not
+  changed. Phasor diagram not built (moved out of W1).
 

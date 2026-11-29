@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:,">
+  <title>Data Center Replay</title>
+  <meta name="description" content="Replay of one recorded run of a software simulation of a small data center: power path, UPS battery, load shedding, cooling and room temperature.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="vendor/uplot/uPlot.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Data Center Digital Twin: replay</h1>
+      <p class="sub">One recorded run of a <strong>software simulation</strong>. No real data center, no real telemetry.</p>
+    </div>
+    <span class="badge" title="Every value on this page comes from the simulation">SIMULATION</span>
+  </header>
+
+  <section class="controls" aria-label="Playback">
+    <button id="play" type="button" aria-pressed="false">Play</button>
+    <label>Speed
+      <select id="speed">
+        <option value="60">60×</option>
+        <option value="300" selected>300×</option>
+        <option value="900">900×</option>
+      </select>
+    </label>
+    <input id="slider" type="range" min="0" value="0" aria-label="Time in the run">
+    <output id="clock" aria-live="off">00:00</output>
+  </section>
+  <p id="scenario" class="scenario"></p>
+
+  <main class="grid">
+    <section class="card sld-card" aria-label="Single-line diagram">
+      <h2>Single-line diagram</h2>
+      <div id="sld"></div>
+    </section>
+
+    <section class="card" aria-label="Status now">
+      <h2>Now</h2>
+      <dl class="tiles">
+        <div><dt>Grid</dt><dd id="t-grid">–</dd></div>
+        <div><dt>Battery, true</dt><dd id="t-soc">–</dd></div>
+        <div><dt>Battery, estimate</dt><dd id="t-est">–</dd></div>
+        <div><dt>Rack inlet</dt><dd id="t-inlet">–</dd></div>
+        <div><dt>Supply setpoint</dt><dd id="t-setpoint">–</dd></div>
+        <div><dt>IT served</dt><dd id="t-it">–</dd></div>
+      </dl>
+      <h2>Racks</h2>
+      <ul id="racks" class="racks"></ul>
+      <p class="legend-note">
+        <span class="st st-on">on</span> <span class="st st-capped">capped</span>
+        <span class="st st-shed">shed</span> <span class="st st-off">off</span>
+        · shed and capped are the controller's choice; off means the battery could not carry it.
+      </p>
+    </section>
+
+    <section class="card" aria-label="Three-phase currents">
+      <h2>Phase currents (208 V side)</h2>
+      <div id="phases" class="phases"></div>
+      <p class="muted">Imbalance: <span id="imbalance">–</span> · Primary (480 V): <span id="primary">–</span></p>
+    </section>
+
+    <section class="card" aria-label="Energy so far">
+      <h2>Energy so far</h2>
+      <dl class="tiles">
+        <div><dt>IT</dt><dd id="e-it">–</dd></div>
+        <div><dt>Utility</dt><dd id="e-utility">–</dd></div>
+        <div><dt>Cooling fan</dt><dd id="e-cooling">–</dd></div>
+        <div><dt>Simulated PUE</dt><dd id="e-pue">–</dd></div>
+      </dl>
+      <p class="muted">Simulated PUE counts grid-up time only and leaves out the chiller and lighting, so a real room would score higher.</p>
+    </section>
+
+    <section class="card wide" aria-label="Power chart"><h2>Power, kW</h2><div id="c-power"></div></section>
+    <section class="card wide" aria-label="Battery chart"><h2>Battery charge, %</h2><div id="c-soc"></div></section>
+    <section class="card wide" aria-label="Temperature chart"><h2>Rack inlet, °C</h2><div id="c-inlet"></div></section>
+  </main>
+
+  <footer class="foot">
+    Software simulation by Troy Celdran, built with Claude Code. Charts: <a href="vendor/uplot/LICENSE">uPlot (MIT)</a>.
+    Hover a limit or label for its source in <code>config.py</code>.
+  </footer>
+
+  <script src="data/run.js"></script>
+  <script src="vendor/uplot/uPlot.iife.min.js"></script>
+  <script src="lib.js"></script>
+  <script src="sld.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
