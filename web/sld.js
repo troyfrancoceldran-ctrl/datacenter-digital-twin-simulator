@@ -28,7 +28,7 @@
     const racks = data.racks;
     const rowH = 50, top = 30;
     const height = top + racks.length * rowH + 10;
-    const svg = el(host, "svg", { viewBox: `0 0 900 ${Math.max(height, 330)}`, role: "img",
+    const svg = el(host, "svg", { viewBox: `0 0 940 ${Math.max(height, 330)}`, role: "img",
       "aria-label": "Single-line diagram: utility, UPS with battery, transformer, PDU, six racks, and the cooling unit on the utility" });
     const lines = {};
     const line = (id, d, extra) => (lines[id] = el(svg, "path", { d, class: "sld-line", ...(extra || {}) }));
@@ -56,7 +56,7 @@
       const y = top + k * rowH;
       line("rack" + k, `M640 ${y + 20} H690`);
       const g = el(svg, "g");
-      const rect = el(g, "rect", { x: 690, y, width: 200, height: 40, class: "sld-box sld-rack on" });
+      const rect = el(g, "rect", { x: 690, y, width: 240, height: 40, class: "sld-box sld-rack on" });
       el(g, "text", { x: 698, y: y + 16, class: "sld-name" }, `${r.tag} · ${r.branch}`);
       const val = el(g, "text", { x: 698, y: y + 32, class: "sld-val" }, "–");
       return { rect, val, tier: r.tier.replace("_", "-").toLowerCase() };

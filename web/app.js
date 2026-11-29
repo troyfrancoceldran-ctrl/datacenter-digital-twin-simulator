@@ -56,13 +56,13 @@
       },
     },
   };
-  const ref = (label, v) => ({ label, stroke: "#999999", width: 1, dash: [4, 3], values: () => v, points: { show: false } });
+  const ref = (label, v) => ({ label, stroke: css("--ink-2"), width: 1, dash: [4, 3], values: () => v, points: { show: false } });
   const line = (label, color) => ({ label, stroke: color, width: 2, points: { show: false } });
   const kw = (k) => S[k].map((v) => v / 1000);
   const pct = (k) => S[k].map((v) => 100 * v);
   const flat = (v) => D.t_s.map(() => v);
-  const axisX = { incrs: [900, 1800, 3600], values: (u, ticks) => ticks.map(lib.clock), stroke: css("--ink-2"), grid: { stroke: "#eeeeee" } };
-  const axisY = { stroke: css("--ink-2"), grid: { stroke: "#eeeeee" } };
+  const axisX = { incrs: [900, 1800, 3600], values: (u, ticks) => ticks.map(lib.clock), stroke: css("--ink-2"), grid: { stroke: css("--grid") }, ticks: { stroke: css("--grid") } };
+  const axisY = { stroke: css("--ink-2"), grid: { stroke: css("--grid") }, ticks: { stroke: css("--grid") } };
 
   const specs = [
     ["c-power", [line("IT served", css("--series-1")), line("Utility in", css("--series-2")), line("Battery out", css("--series-3"))],
