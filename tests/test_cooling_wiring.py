@@ -48,11 +48,16 @@ def test_room_keys_every_tick_and_electrical_physics_unchanged() -> None:
         assert {k: b[k] for k in a} == a
 
 
-def test_grid_up_room_settles_at_the_energy_balance() -> None:
-    r = next(x for x in reversed(_run(True)) if x["grid_available"])
-    heat = r["p_it_served_w"] + r["p_xfmr_loss_w"] + r["p_pdu_loss_w"]
-    assert r["return_c"] == pytest.approx(r["cooling_setpoint_c"] + heat / MCP, abs=0.05)
-    assert r["p_cooling_w"] == c.CRAH_FAN_RATED_W
+def test_grid_up_cooling_removes_a_days_heat_over_a_day() -> None:
+    # Server mass makes the room lag the load by tens of minutes, so check the energy balance
+    # over the second simulated day (after a day of warm-up), not at one instant.
+    sink = ListSink()
+    scenarios.run(scenarios.build_m5_room(cooling=True), 1, 60.0, 2 * 86_400.0, sink)
+    day2 = [r for r in sink.records if r["t_s"] >= 86_400.0]
+    heat = sum(r["p_it_served_w"] + r["p_xfmr_loss_w"] + r["p_pdu_loss_w"] for r in day2)
+    removed = sum(r["q_removed_w"] for r in day2)
+    assert removed == pytest.approx(heat, rel=0.01)
+    assert all(r["p_cooling_w"] == c.CRAH_FAN_RATED_W for r in day2)
 
 
 def test_outage_stops_cooling_power_and_the_room_warms() -> None:
