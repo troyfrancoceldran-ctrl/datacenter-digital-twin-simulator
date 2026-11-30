@@ -297,6 +297,26 @@ computed by [`output/metrics.py`](output/metrics.py):
 - Charts use [uPlot](web/vendor/uplot/LICENSE) (MIT), saved in the repo, not loaded from the web.
   Fonts (IBM Plex) load from Google Fonts; without internet the page falls back to system fonts.
 
+## Live web page with what-ifs (W2)
+
+- The same page, but the simulation runs **live on your computer** and you can change things
+  while it runs:
+  - fail or restore the grid;
+  - override the cooling setpoint, or hand it back to Troy's controller;
+  - scale the server load (50–150 %);
+  - force the auxiliary or non-critical racks to shed, cap or stay on.
+- Each change takes effect at the next simulation tick, never halfway through one.
+- Every change is saved with its tick, so any live session can be rebuilt exactly. A real
+  session with six changes, stopped abruptly, was rebuilt with all 444 ticks identical.
+- A timing panel shows how late each tick started. It is **soft real-time: no deadline
+  guarantee.** On the test Mac, 17 of 419 ticks overran at 60× and 105 of 395 at 300×
+  (one run each; your computer will differ).
+- **Run it:** `.venv/bin/python -m runtime.live_server --speed 60`, then open
+  `http://127.0.0.1:8000/?live`. It warms up one simulated day first (a few seconds), and
+  serves only your own computer (127.0.0.1).
+- **Check a saved session replays exactly:** `.venv/bin/python -m runtime.live live_run`
+- It cannot run on GitHub Pages (Pages hosts files, not Python); the online page is the replay.
+
 ## Assumptions
 
 Every number in [`config.py`](config.py) cites a source or is listed here. These are choices made
