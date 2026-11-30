@@ -118,3 +118,28 @@ def replay(log: list[dict[str, Any]], seed: int, dt_s: float, n_ticks: int) -> l
             apply_command(inputs, cmd)
         records.append(engine.step(dt_s))
     return records
+
+
+def check_folder(folder: str, seed: int, dt_s: float, warmup_ticks: int) -> tuple[int, int]:
+    """Rebuild a saved live run (runtime.live_server --out) and compare it tick by tick.
+
+    Returns (ticks compared, ticks that differ)."""
+    import json
+    from pathlib import Path
+
+    out = Path(folder)
+    log = [json.loads(x) for x in (out / "commands.jsonl").read_text().splitlines()]
+    live = [json.loads(x) for x in (out / "records.jsonl").read_text().splitlines()]
+    rebuilt = replay(log, seed, dt_s, warmup_ticks + len(live))[warmup_ticks:]
+    differ = sum(json.loads(json.dumps(a)) != b for a, b in zip(rebuilt, live, strict=True))
+    return len(live), differ
+
+
+if __name__ == "__main__":
+    import sys
+
+    folder = sys.argv[1] if len(sys.argv) > 1 else "live_run"
+    # shortcut: assumes the server ran with its default --dt 10 and --seed; add flags if those vary
+    n, bad = check_folder(folder, c.MASTER_SEED, 10.0, round(24 * c.SECONDS_PER_HOUR / 10.0))
+    print(f"SIMULATION ONLY. Replayed {n} live ticks from {folder}/: {bad} differ.")
+    raise SystemExit(1 if bad else 0)

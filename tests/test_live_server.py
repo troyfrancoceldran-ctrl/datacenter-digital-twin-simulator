@@ -96,3 +96,13 @@ def test_command_log_is_on_disk_before_the_run_ends(server) -> None:  # type: ig
     ls.Handler.live.step(60.0)  # one tick applies the queued command; the run is not closed
     log = (out / "commands.jsonl").read_text().splitlines()
     assert [json.loads(x) for x in log] == [{"tick": 0, "type": "load", "scale": 1.2}]
+
+
+def test_saved_live_run_replays_identically(server) -> None:  # type: ignore[no-untyped-def]
+    from runtime.live import check_folder
+
+    url, sim, out = server
+    _post(url, b'{"type": "grid", "state": "out"}')
+    sim.start()
+    sim.join(timeout=10)
+    assert check_folder(str(out), 1, 60.0, 0) == (60, 0)
