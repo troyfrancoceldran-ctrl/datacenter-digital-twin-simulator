@@ -19,6 +19,7 @@ SLD_TRANSFORMER = "TX-1"
 SLD_FLOOR_PDU = "PDU-1"
 SLD_RPP = "RPP-1"
 SLD_CRAH = "CRAH-1"
+SLD_SVC = "SVC-1"
 RACK_PDU_PREFIX = "RPDU-"  # RPDU-AB1 feeds RACK-AB1
 
 BRANCHES: tuple[str, ...] = ("ab", "bc", "ca")
@@ -39,6 +40,7 @@ UPS_KEYS: tuple[str, ...] = (
     "batt_energy_wh",
     "batt_soc_frac",
 )
+SVC_KEYS: tuple[str, ...] = ("q_svc_var",)  # W2 extra, optional
 ESTIMATOR_KEYS: tuple[str, ...] = ("batt_soc_est_frac", "batt_soc_est_var")  # M5b, optional
 XFMR_KEYS: tuple[str, ...] = ("p_xfmr_loss_w", *(f"i_pri_{x}_a" for x in LINES))
 PDU_KEYS: tuple[str, ...] = (

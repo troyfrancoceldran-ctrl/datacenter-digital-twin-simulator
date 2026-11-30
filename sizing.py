@@ -39,6 +39,16 @@ def supply_setpoint_c(racks: Sequence[Rack], floor_pdu: FloorPdu) -> float:
     return c.INLET_RECOMMENDED_MAX_C - peak_ups_output_w(racks, floor_pdu) / m_dot_cp
 
 
+def peak_rack_q_var(racks: Sequence[Rack], floor_pdu: FloorPdu) -> float:
+    """Reactive power the racks draw at the utility side at design peak (all servers at 100 %),
+    as if no UPS sat in between. Used to size the SVC (Troy, 2026-11-30) without a new number."""
+    loads = []
+    for r in racks:
+        d = r.demand_at_utilisation(1.0)
+        loads.append(BranchLoad(rack=r.name, branch=r.branch, p_w=d.p_w, q_var=d.q_var))
+    return floor_pdu.distribute(loads, energised=True).q_in_var
+
+
 def peak_dc_power_w(racks: Sequence[Rack], floor_pdu: FloorPdu, ups: Ups) -> float:
     return ups.p_dc_demand_w(peak_ups_output_w(racks, floor_pdu))
 

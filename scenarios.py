@@ -32,6 +32,7 @@ from assets.ocv import OcvTable
 from assets.pdu import FloorPdu, RackPdu, Transformer
 from assets.rack import Rack
 from assets.server import NetworkSwitchModel, PsuModel, ServerModel
+from assets.svc import Svc
 from assets.ups import Ups
 from assets.utilisation import DailyCosineProfile
 from control.cooling import CoolingController
@@ -143,6 +144,11 @@ def cooling_unit(coast_tau_s: float = c.CRAH_COAST_TAU_S) -> CoolingUnit:
         coast_tau_s=coast_tau_s,
         restart_delay_s=c.CRAH_RESTART_DELAY_S,
     )
+
+
+def svc() -> Svc:
+    """SVC sized to the racks' design-peak reactive power (sizing.py, no new number)."""
+    return Svc(name=schema.SLD_SVC, rating_var=sizing.peak_rack_q_var(racks(), floor_pdu()))
 
 
 def ocv_table() -> OcvTable:
@@ -262,12 +268,15 @@ def battery_instrument(noise: InstrumentNoise) -> Callable[[random.Random], Batt
 # --- Scenarios ------------------------------------------------------------------------------------
 
 
-def build_m3_grid_only(outages: Sequence[tuple[float, float]] = ()) -> Scenario:
+def build_m3_grid_only(
+    outages: Sequence[tuple[float, float]] = (), with_svc: bool = False
+) -> Scenario:
     return Scenario(
         name="m3_grid_only",
         grid=Grid(name=schema.SLD_GRID, v_ll_v=c.V_LL_UTILITY_V, outages=outages),
         racks=racks(),
         floor_pdu=floor_pdu(),
+        svc=svc() if with_svc else None,
     )
 
 
@@ -281,6 +290,7 @@ def build_m5_room(
     controller: bool = False,
     shedding: bool = False,
     live: LiveInputs | None = None,
+    with_svc: bool = False,
 ) -> Scenario:
     """Grid -> UPS (Troy's dispatch) -> floor PDU -> racks. No cooling or thermal yet.
 
@@ -313,6 +323,7 @@ def build_m5_room(
         shed_controller=tier_shedding() if shedding else None,
         cap_u_frac=c.CAP_LOAD_POINT_FRAC,
         live=live,
+        svc=svc() if with_svc else None,
     )
 
 
