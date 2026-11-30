@@ -21,7 +21,22 @@
     $("t-setpoint").title = `Controller target: ${D.sources.COOLING_TARGET_INLET_C}`;
     $("t-soc").title = `Floor: ${D.sources.BATT_SOC_MIN_FRAC}`;
 
-    const updateSld = window.ReplaySld.build($("sld"), D);
+    const updateSimple = window.ReplaySld.build($("sld"), D);
+    const updateIec = window.ReplaySld.buildIec($("sld-iec"), D);
+    const updateSld = (i) => { updateSimple(i); updateIec(i); };
+    const setView = (iec) => {
+      $("sld").hidden = iec;
+      $("sld-iec").hidden = !iec;
+      $("iec-note").hidden = !iec;
+      $("view-simple").setAttribute("aria-pressed", String(!iec));
+      $("view-iec").setAttribute("aria-pressed", String(iec));
+      try { localStorage.setItem("sld-view", iec ? "iec" : "simple"); } catch (e) { /* view still works */ }
+    };
+    $("view-simple").addEventListener("click", () => setView(false));
+    $("view-iec").addEventListener("click", () => setView(true));
+    let saved = null;
+    try { saved = localStorage.getItem("sld-view"); } catch (e) { /* private mode: default view */ }
+    setView(saved === "iec");
     const rackLis = D.racks.map((r) => {
       const li = document.createElement("li");
       li.innerHTML = `<b>${r.tag}</b><span class="tier">${r.tier.replace("_", "-").toLowerCase()}</span> · <span class="st-text"></span>`;
