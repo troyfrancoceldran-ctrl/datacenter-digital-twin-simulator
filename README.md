@@ -349,6 +349,10 @@ an assumption in `config.py` is missing from this list.
   values, so you can see how much this guess matters.
 - `CRAH_RESTART_DELAY_S` = 0 s: no delay when power returns. It never comes into play in v1 runs.
 
+**Live page what-ifs (W2)**
+- `LIVE_LOAD_SCALE_MIN` = 50 % and `LIVE_LOAD_SCALE_MAX` = 150 %: how far the live page can scale
+  the server load up or down. A demonstration range, not measured.
+
 **Cooling controller (Troy's, M7)**
 - `COOLING_SETPOINT_MAX_C` = 25 °C: the supply air is never warmer than the inlet target.
 - `COOLING_GAIN_PER_TICK` = 0.05: how hard the controller corrects each tick, chosen before
