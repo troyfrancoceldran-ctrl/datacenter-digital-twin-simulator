@@ -74,7 +74,8 @@
       set("util", grid); set("crah", grid);
       set("ups", upsOut > 0); set("tx", upsOut > 0); set("pdu", upsOut > 0); set("bus", upsOut > 0);
       set("bat", dis > 0 || chg > 0, "batt");
-      txt("v-util", grid ? `${lib.fmt(s.p_grid_w[i] / 1000, 1)} kW` : "grid out");
+      const pfS = s.p_grid_w[i] > 0 ? s.p_grid_w[i] / Math.hypot(s.p_grid_w[i], s.q_grid_var[i]) : null;
+      txt("v-util", grid ? `${lib.fmt(s.p_grid_w[i] / 1000, 1)} kW · PF ${lib.fmt(pfS, 2)}` : "grid out");
       txt("v-ups", `out ${lib.fmt(upsOut / 1000, 1)} kW`);
       const flow = dis > 0 ? `−${lib.fmt(dis / 1000, 1)} kW` : chg > 0 ? `+${lib.fmt(chg / 1000, 1)} kW` : "idle";
       txt("v-bat", `${lib.fmt(100 * s.batt_soc_frac[i], 1)} % · ${flow}`);
@@ -107,10 +108,14 @@
     const sym = (d, extra) => el(svg, "path", { d, class: "iec-sym", ...(extra || {}) });
     const label = (x, y, text, cls) => el(svg, "text", { x, y, class: cls || "sld-name" }, text);
     const value = (x, y, id) => el(svg, "text", { x, y, class: "sld-val", id }, "–");
-    // IEC circuit breaker: blade pivots on the lower contact and points up at the fixed
-    // contact, which carries a cross.
+    // IEC circuit breaker: blade pivots on the lower contact; the fixed contact carries a cross.
+    // The blade is drawn closed (touching) when its circuit has power and swings open when it
+    // loses it, animated by CSS. The model has no protection: this shows energised state only.
+    const blades = {};
     const breaker = (x, y, tag) => {
-      sym(`M${x} ${y + 26} L${x - 12} ${y + 3}`);
+      const b = el(svg, "line", { x1: x, y1: y + 26, x2: x, y2: y, class: "iec-sym iec-blade" });
+      b.style.transformOrigin = `${x}px ${y + 26}px`;
+      blades[tag] = b;
       sym(`M${x - 5} ${y - 5} l10 10 M${x + 5} ${y - 5} l-10 10`);
       label(x + 12, y + 18, tag, "iec-tag");
     };
@@ -139,6 +144,15 @@
     label(20, 328, "CRAH-1 fan");
     value(20, 344, "i-crah");
     // UPS: rectifier, DC link with battery, inverter
+    // SVC branch on the utility side: breaker, then a capacitor and a reactor in parallel.
+    const V = 470;
+    wire("svc", `M${X} 160 H${V} V176 M${V} 202 V226 M${V - 22} 226 H${V + 22} M${V - 22} 226 V236 M${V + 22} 226 V236`);
+    breaker(V, 176, "Q4");
+    sym(`M${V - 32} 236 H${V - 12} M${V - 32} 244 H${V - 12} M${V - 22} 244 V258`);  // capacitor
+    sym(`M${V + 22} 236 a5 5 0 0 1 0 10 a5 5 0 0 1 0 10 a5 5 0 0 1 0 10 V266`);  // reactor
+    sym(`M${V - 22} 258 V266 H${V + 22}`);
+    label(V + 34, 240, "SVC-1");
+    value(V + 34, 256, "i-svc");
     wire("rect", `M${X} 160 V190`);
     converter(X, 190, "~", "=", "rectifier");
     wire("dc", `M${X} 242 V300`);
@@ -150,6 +164,7 @@
     }
     label(326, 312, "BAT-1 Li-ion");
     value(326, 328, "i-bat");
+    label(326, 344, "DC link: floating (earthing not modelled)", "iec-tag");
     converter(X, 300, "=", "~", "inverter");
     label(X + 36, 340, "UPS-1", "sld-name");
     value(X + 36, 356, "i-ups");
@@ -182,6 +197,10 @@
     const lib = root.ReplayLib;
     const s = data.series;
     const set = (id, live, cls) => lines[id].setAttribute("class", "sld-line" + (id === "bus" ? " iec-bus" : "") + (live ? (cls ? " " + cls : "") : " dead"));
+    const sw = (tag, closed) => {
+      blades[tag].style.transform = closed ? "rotate(0deg)" : "rotate(-28deg)";
+      blades[tag].setAttribute("aria-label", `${tag} ${closed ? "closed" : "open"}`);
+    };
     const txt = (id, v) => (svg.getElementById(id).textContent = v);
     return function update(i) {
       const grid = s.grid_available[i];
@@ -189,8 +208,12 @@
       const dis = s.p_batt_discharge_w[i], chg = s.p_batt_charge_w[i];
       set("util", grid); set("crah", grid); set("rect", grid);
       set("dc", upsOut > 0 || chg > 0); set("bat", dis > 0 || chg > 0, "batt");
-      set("out", upsOut > 0); set("bus", upsOut > 0);
-      txt("i-util", grid ? `${lib.fmt(s.p_grid_w[i] / 1000, 1)} kW` : "grid out");
+      set("out", upsOut > 0); set("bus", upsOut > 0); set("svc", grid);
+      sw("Q1", grid); sw("Q2", grid); sw("Q4", grid); sw("Q3", upsOut > 0);
+      const p = s.p_grid_w[i], q = s.q_grid_var[i];
+      const pf = p > 0 ? p / Math.hypot(p, q) : null;
+      txt("i-util", grid ? `${lib.fmt(p / 1000, 1)} kW · PF ${lib.fmt(pf, 2)} · ${lib.fmt(q / 1000, 2)} kvar` : "grid out");
+      txt("i-svc", grid ? `${lib.fmt(s.q_svc_var[i] / 1000, 2)} kvar` : "off");
       txt("i-crah", grid ? `${lib.fmt(s.p_cooling_w[i] / 1000, 1)} kW` : "no power");
       const flow = dis > 0 ? `−${lib.fmt(dis / 1000, 1)} kW` : chg > 0 ? `+${lib.fmt(chg / 1000, 1)} kW` : "idle";
       txt("i-bat", `${lib.fmt(100 * s.batt_soc_frac[i], 1)} % · ${flow}`);
@@ -204,6 +227,7 @@
         rackEls[k].t1.textContent = `${rackEls[k].tier} · ${rackEls[k].branch}`;
         rackEls[k].t2.textContent = `${st} · ${lib.fmt(served / 1000, 2)} kW`;
         set("rack" + k, served > 0);
+        sw(`Q${10 + k}`, served > 0);
       });
     };
   }

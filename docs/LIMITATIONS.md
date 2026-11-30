@@ -84,6 +84,12 @@ Each entry gives what the limitation is, why it exists, and what it affects. R#n
 
 - **Shed and restore thresholds**, dwell time and the cap level have no source (SZ#46). They are
   chosen so each tier acts in the outage run, not to optimise anything.
+- **The SVC is an ideal steady-state model** (Troy's addition, 2026-11-30): it cancels reactive
+  power at the utility point up to its rating, with no losses, thyristor dynamics, harmonics or
+  voltage control. Its rating is the racks' design-peak reactive power (2.87 kvar, computed, not
+  sourced). With the online UPS the grid already sees power factor 1.00, so it idles at 0 var;
+  it only acts in the no-UPS scenario. The cooling fan's power factor is not modelled.
+- **The DC link's earthing is not modelled;** the advanced diagram labels it floating.
 - **Racks are shed or dropped whole.** Capping holds a rack's servers at their measured 50 % load
   point; real systems can cap more finely.
 - **Capping does nothing at night:** the servers then run at about 10-15 % load, below the 50 %
