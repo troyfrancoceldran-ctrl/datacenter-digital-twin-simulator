@@ -4,7 +4,7 @@ Data center power/thermal digital twin: a **software simulation only**. It is no
 not real telemetry and not a product. Nothing here runs on hardware.
 
 > **Status, 2026-11-05:** M0–M4 are merged to `main`. Next: M5 (UPS).
-> Open decisions: D12 (thermal scheme, Troy) and D14 (optimizer scope, Troy).
+> Open decisions: none for v1.0. D14 (optimizer scope) is decided at M10.
 
 ## Working agreement
 
@@ -45,9 +45,9 @@ Taken from `CLAUDE.md`. That file wins if the two ever disagree.
 | D9 | Which lunar files may be copied (not just re-derived)? | Decide per file at each milestone. | **ACCEPTED 2026-11-05**: re-derive, do not copy. New files follow the lunar pattern and name the lunar file they re-derive from in their header. |
 | D10 | Dependencies | stdlib plus `pytest` only. matplotlib is asked about at M8. | Superseded by D13 |
 | D11 | Repo setup | `git init` here, with `Jarvis/` and `first_prompt_*.md` in `.gitignore` so the lunar copy is never committed. | **DONE 2026-11-04**: `git init` run, `.gitignore` verified (`git check-ignore -v Jarvis` → `.gitignore:2:Jarvis/`) |
-| D12 | Thermal integration scheme and the one-tick cooling lag | **Troy decides**, because it is his file. The spec will state the stability trap. | OPEN |
+| D12 | Thermal integration scheme and the one-tick cooling lag | **Troy decides**, because it is his file. The spec will state the stability trap. | **DECIDED 2026-11-29 (Troy):** two nodes, room air plus server mass (Erden option A1); explicit update with sub-steps of at most 10 s. |
 | D13 | Professional practice toolchain | Runtime: stdlib only. Dev only: `pytest`, `pytest-cov`, `ruff` (lint and format), `mypy`. Plus `pyproject.toml`, Conventional Commits, `CHANGELOG.md`, decision records in `docs/adr/`, and a GitHub Actions CI file (it runs when Troy pushes). | **ACCEPTED 2026-11-04**. Any further dependency still needs Troy's approval. |
-| D14 | What "AI-driven cooling setpoint optimizer" means here | v1 ships a fixed-setpoint baseline. The optimizer is a later milestone (M10), trained and evaluated **only on this simulation's output**. The README may say "inspired by the published DeepMind/Google approach". It may not say "modeled on", "matches" or anything about savings unless that is measured in-repo against the baseline across several seeds (CLAUDE.md). | OPEN, Troy |
+| D14 | What "AI-driven cooling setpoint optimizer" means here | v1 ships a fixed-setpoint baseline. The optimizer is a later milestone (M10), trained and evaluated **only on this simulation's output**. The README may say "inspired by the published DeepMind/Google approach". It may not say "modeled on", "matches" or anything about savings unless that is measured in-repo against the baseline across several seeds (CLAUDE.md). | **DEFERRED to M10** (after v1.0). v1 ships the fixed baseline and Troy's M7 controller. |
 | D15 | The screenshot file | Commit it as `docs/images/core_idea.png`. It is currently untracked at the repo root, and its filename contains a non-ASCII space. | **ACCEPTED 2026-11-04**. Troy confirmed on 2026-11-29 that the image is his own work. |
 | D16 | References | Troy searches for the references himself and shares the ones needed. Claude Code opens each shared link and checks it before it is cited in the README, `docs/REFERENCES.md` or `config.py`. | **LIST RECEIVED 2026-11-04** as `docs/REFERENCES.md` (Troy's file, unchanged). Link check done; content is checked per constant at M2. |
 | D17 | Grid region | US/Canada 60 Hz. ANSI/NEMA C84.1 (REFERENCES #6) covers the US. Canadian voltages need CSA C235, which is not in the list yet (UNVERIFIED). | **ACCEPTED 2026-11-04**. v1 cites C84.1; Canada is added only once a CSA C235 source is shared. |
@@ -151,7 +151,7 @@ files, so Claude Code can build them while Troy works on M5–M7.
       - Measurement scripts run several seeds and save raw output under `results/`.
       - Any comparison is measured inside this repo; nothing is claimed beyond that.
 
-- [ ] **M9: README and release check** (Claude drafts; **Troy** writes the AI-use disclosure and
+- [x] **M9: README and release check** (Claude drafts; **Troy** writes the AI-use disclosure and
       the who-wrote-what section in his own wording)
       - Covers assumptions, limits, and a one-command reproduction of every number.
       - Includes the room sizing procedure (summary of `docs/SIZING.md`: sourced inputs, derived
@@ -335,3 +335,8 @@ files, so Claude Code can build them while Troy works on M5–M7.
   - One transient connection reset loading app.js was seen once and not reproduced; cause
     UNVERIFIED.
   - 876 Python tests and 5 JS tests pass. Next: M9 final check, then v1.0 (Troy's OK).
+- 2026-11-30: M9 done, v1.0. Reran every measurement script, the figures and the replay export:
+  all output byte-identical except the M5c raw files, which predated the p_shed_w float fix
+  (values identical; regenerated). D12 recorded as decided, D14 deferred to M10. CHANGELOG v1.0.0.
+  After v1.0 (Troy's rules): M10, the CSA C235 variant, further design changes.
+
