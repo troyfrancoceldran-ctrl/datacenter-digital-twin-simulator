@@ -98,3 +98,19 @@ body.live .replay-only { display: none; }
 .ctl-row input[type=range] { accent-color: var(--series-1); }
 #ctl-status.bad { color: var(--critical); }
 @media (min-width: 760px) { body.live .ctl-card { grid-column: span 2; } }
+.about { margin: 0 16px 16px; }
+.about ul { margin: 0; padding-left: 18px; color: var(--ink); font-size: 14px; }
+.about li { margin: 0 0 6px; max-width: 95ch; }
+.about a { color: var(--series-1); }
+.sld-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.sld-head h2 { margin: 0; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { font: 12px var(--font-sans); color: var(--ink-2); background: var(--surface); border: 0; padding: 5px 10px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); font-weight: 600; }
+#sld-iec { overflow-x: auto; }
+#sld-iec svg { width: 100%; min-width: 680px; height: auto; display: block; }
+.iec-sym { stroke: var(--bus); stroke-width: 2; fill: none; }
+.iec-box { fill: var(--surface); stroke: var(--bus); stroke-width: 2; }
+.iec-bus { stroke-width: 6; }
+.iec-mark { font: 600 15px var(--font-mono); fill: var(--ink); }
+.iec-tag { font: 11px var(--font-mono); fill: var(--ink-2); }

@@ -37,8 +37,16 @@
 
   <main class="grid">
     <section class="card sld-card" aria-label="Single-line diagram">
-      <h2>Single-line diagram</h2>
+      <div class="sld-head">
+        <h2>Single-line diagram</h2>
+        <div class="seg" role="group" aria-label="Diagram style">
+          <button type="button" id="view-simple" aria-pressed="true">Simple</button>
+          <button type="button" id="view-iec" aria-pressed="false">Advanced (IEC 60617 style)</button>
+        </div>
+      </div>
       <div id="sld"></div>
+      <div id="sld-iec" hidden></div>
+      <p id="iec-note" class="muted" hidden>Symbols in the style of IEC 60617 (after Eaton's NEMA/IEC comparison chart and Autodesk's IEC-60617 symbol preview); not checked against the standard itself. Breakers use the standard symbol but never open: this simulation has no protection that trips.</p>
     </section>
 
     <section class="card" aria-label="Status now">
@@ -111,6 +119,28 @@
     <section class="card wide" aria-label="Battery chart"><h2>Battery charge, %</h2><div id="c-soc"></div></section>
     <section class="card wide" aria-label="Temperature chart"><h2>Rack inlet, °C</h2><div id="c-inlet"></div></section>
   </main>
+
+  <section class="about card" aria-labelledby="about-h">
+    <h2 id="about-h">About this simulation</h2>
+    <ul>
+      <li><strong>What it is:</strong> a software simulation of a small data center room. Power flows from a
+        480 V utility through an online UPS with a Li-ion battery, a transformer and a floor PDU to six server
+        racks; one chilled-water cooling unit keeps the room cool.</li>
+      <li><strong>What it explores:</strong> how long the battery carries the servers when the grid fails, how
+        well the battery's charge can be estimated from noisy sensors, shedding less important racks early,
+        cooling setpoint control, and how fast the room overheats when cooling stops.</li>
+      <li><strong>How it is built:</strong> Python with the standard library only. Every number cites a public
+        source (manufacturer datasheets, ASHRAE, DOE/NREL guides) or is labelled as an assumption, and every
+        result reproduces with one command.</li>
+      <li><strong>Inspiration:</strong> it extends Troy's earlier lunar microgrid simulation, keeping its
+        architecture and this page's look.</li>
+      <li><strong>What it is not:</strong> no real data center, no real telemetry, no hardware, and no
+        real-time guarantee.</li>
+      <li><strong>Who:</strong> Troy Celdran (design decisions; the UPS dispatch, battery estimator, room model
+        and cooling controller code), built with Claude Code.
+        <a href="https://github.com/troyfrancoceldran-ctrl/datacenter-digital-twin-simulator">Full README, results and sources on GitHub</a>.</li>
+    </ul>
+  </section>
 
   <footer class="foot">
     Software simulation by Troy Celdran, built with Claude Code. Charts: <a href="vendor/uplot/LICENSE">uPlot (MIT)</a>.

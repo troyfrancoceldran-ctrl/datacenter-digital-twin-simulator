@@ -291,6 +291,10 @@ computed by [`output/metrics.py`](output/metrics.py):
   of power, battery charge and rack inlet temperature. The browser computes nothing: every number
   is from the recorded run.
 - Same colours and fonts as Troy's lunar microgrid page, with a dark mode that follows your system.
+- An **advanced view** redraws the single-line diagram with symbols in the style of IEC 60617
+  (breakers, rectifier and inverter, battery, Δ/Y transformer, busbar). The symbols follow
+  manufacturer charts; the IEC standard itself (a paid database) was not checked.
+- An **About** section at the bottom summarises this README.
 - **Open it online:** https://troyfrancoceldran-ctrl.github.io/datacenter-digital-twin-simulator/
 - **Or locally:** double-click `web/index.html` (no server needed).
 - **Rebuild its data:** `.venv/bin/python tools/export_replay.py`

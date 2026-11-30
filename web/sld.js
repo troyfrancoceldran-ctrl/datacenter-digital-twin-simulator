@@ -91,5 +91,122 @@
     };
   }
 
-  root.ReplaySld = { build };
+  // Advanced view: the same circuit drawn top-down with symbols in the style of IEC 60617
+  // (Troy, 2026-11-30). Shapes follow manufacturer comparison charts (Eaton MZ081001EN, "Comparison
+  // of NEMA and IEC schematic diagrams"; Autodesk "IEC-60617 Symbol Preview"); the standard itself
+  // (a paid database) was not read, so this is "in the style of", not a certified drawing.
+  // Breakers use the standard symbol but never open: the model has no protection (LIMITATIONS).
+  function buildIec(host, data) {
+    const racks = data.racks;
+    const X = 170;  // main column
+    const busY = 560, rackY = 640;
+    const svg = el(host, "svg", { viewBox: "0 0 940 720", role: "img",
+      "aria-label": "Single-line diagram with symbols in the style of IEC 60617: grid source, breakers, UPS rectifier and inverter with battery on the DC link, delta-wye transformer, PDU busbar, branch breakers, six racks, and the cooling unit motor on the utility" });
+    const lines = {};
+    const wire = (id, d) => (lines[id] = el(svg, "path", { d, class: "sld-line" }));
+    const sym = (d, extra) => el(svg, "path", { d, class: "iec-sym", ...(extra || {}) });
+    const label = (x, y, text, cls) => el(svg, "text", { x, y, class: cls || "sld-name" }, text);
+    const value = (x, y, id) => el(svg, "text", { x, y, class: "sld-val", id }, "–");
+    // IEC circuit breaker: blade pivots on the lower contact and points up at the fixed
+    // contact, which carries a cross.
+    const breaker = (x, y, tag) => {
+      sym(`M${x} ${y + 26} L${x - 12} ${y + 3}`);
+      sym(`M${x - 5} ${y - 5} l10 10 M${x + 5} ${y - 5} l-10 10`);
+      label(x + 12, y + 18, tag, "iec-tag");
+    };
+    // Converter: square with a diagonal, AC/DC marks in opposite corners.
+    const converter = (x, y, a, b, tag) => {
+      el(svg, "rect", { x: x - 26, y, width: 52, height: 52, class: "iec-box" });
+      sym(`M${x - 26} ${y + 52} L${x + 26} ${y}`);
+      label(x - 21, y + 18, a, "iec-mark");
+      label(x + 7, y + 46, b, "iec-mark");
+      label(x + 36, y + 22, tag, "sld-name");
+    };
+
+    // utility source and incoming breaker
+    el(svg, "circle", { cx: X, cy: 42, r: 20, class: "iec-box" });
+    label(X - 7, 47, "~", "iec-mark");
+    label(X + 32, 36, `UTIL-1 · ${data.limits.v_ll_utility_v} V 3~`);
+    value(X + 32, 52, "i-util");
+    wire("util", `M${X} 62 V100 M${X} 126 V160`);
+    breaker(X, 100, "Q1");
+    // cooling unit branch (utility side, not on the UPS)
+    wire("crah", `M${X} 160 H60 V196 M60 222 V262`);
+    breaker(60, 196, "Q2");
+    el(svg, "circle", { cx: 60, cy: 284, r: 22, class: "iec-box" });
+    label(50, 290, "M", "iec-mark");
+    label(68, 300, "~", "iec-mark");
+    label(20, 328, "CRAH-1 fan");
+    value(20, 344, "i-crah");
+    // UPS: rectifier, DC link with battery, inverter
+    wire("rect", `M${X} 160 V190`);
+    converter(X, 190, "~", "=", "rectifier");
+    wire("dc", `M${X} 242 V300`);
+    wire("bat", `M${X} 270 H300 V300`);
+    for (let k = 0; k < 3; k++) {  // battery: long/short plate pairs
+      const y = 300 + k * 10;
+      sym(`M282 ${y} H318`, { "stroke-width": 2.5 });
+      sym(`M291 ${y + 5} H309`, { "stroke-width": 2.5 });
+    }
+    label(326, 312, "BAT-1 Li-ion");
+    value(326, 328, "i-bat");
+    converter(X, 300, "=", "~", "inverter");
+    label(X + 36, 340, "UPS-1", "sld-name");
+    value(X + 36, 356, "i-ups");
+    wire("out", `M${X} 352 V380 M${X} 406 V430`);
+    breaker(X, 380, "Q3");
+    // transformer: two circles, delta primary, wye secondary
+    el(svg, "circle", { cx: X, cy: 450, r: 20, class: "iec-box" });
+    el(svg, "circle", { cx: X, cy: 478, r: 20, class: "iec-box" });
+    sym(`M${X - 7} 452 L${X} 440 L${X + 7} 452 Z`);
+    sym(`M${X} 480 V488 M${X} 480 L${X - 6} 473 M${X} 480 L${X + 6} 473`);
+    label(X + 30, 456, "TX-1 480 V Δ / 208Y/120 V");
+    value(X + 30, 472, "i-tx");
+    wire("bus", `M${X} 498 V${busY} M40 ${busY} H900`);
+    lines.bus.classList.add("iec-bus");
+    label(40, busY - 10, "PDU-1 busbar");
+    value(160 + X, busY - 10, "i-pdu");
+    // branch breakers and racks
+    const step = 860 / racks.length;
+    const rackEls = racks.map((r, k) => {
+      const x = 40 + step * (k + 0.5);
+      wire("rack" + k, `M${x} ${busY} V${busY + 22} M${x} ${busY + 48} V${rackY}`);
+      breaker(x, busY + 22, `Q${10 + k}`);
+      const rect = el(svg, "rect", { x: x - 69, y: rackY, width: 138, height: 58, class: "sld-box sld-rack on" });
+      label(x - 61, rackY + 17, r.tag);
+      const t1 = el(svg, "text", { x: x - 61, y: rackY + 33, class: "sld-val" }, "–");
+      const t2 = el(svg, "text", { x: x - 61, y: rackY + 49, class: "sld-val" }, "–");
+      return { rect, t1, t2, tier: r.tier.replace("_", "-").toLowerCase(), branch: r.branch };
+    });
+
+    const lib = root.ReplayLib;
+    const s = data.series;
+    const set = (id, live, cls) => lines[id].setAttribute("class", "sld-line" + (id === "bus" ? " iec-bus" : "") + (live ? (cls ? " " + cls : "") : " dead"));
+    const txt = (id, v) => (svg.getElementById(id).textContent = v);
+    return function update(i) {
+      const grid = s.grid_available[i];
+      const upsOut = s.p_ups_out_w[i];
+      const dis = s.p_batt_discharge_w[i], chg = s.p_batt_charge_w[i];
+      set("util", grid); set("crah", grid); set("rect", grid);
+      set("dc", upsOut > 0 || chg > 0); set("bat", dis > 0 || chg > 0, "batt");
+      set("out", upsOut > 0); set("bus", upsOut > 0);
+      txt("i-util", grid ? `${lib.fmt(s.p_grid_w[i] / 1000, 1)} kW` : "grid out");
+      txt("i-crah", grid ? `${lib.fmt(s.p_cooling_w[i] / 1000, 1)} kW` : "no power");
+      const flow = dis > 0 ? `−${lib.fmt(dis / 1000, 1)} kW` : chg > 0 ? `+${lib.fmt(chg / 1000, 1)} kW` : "idle";
+      txt("i-bat", `${lib.fmt(100 * s.batt_soc_frac[i], 1)} % · ${flow}`);
+      txt("i-ups", `out ${lib.fmt(upsOut / 1000, 1)} kW`);
+      txt("i-tx", `loss ${lib.fmt(s.p_xfmr_loss_w[i], 0)} W`);
+      txt("i-pdu", `loss ${lib.fmt(s.p_pdu_loss_w[i], 0)} W`);
+      racks.forEach((r, k) => {
+        const st = lib.rackState(s, r.tag, i);
+        const served = s["rack:" + r.tag + ":p_served_w"][i];
+        rackEls[k].rect.setAttribute("class", "sld-box sld-rack " + st);
+        rackEls[k].t1.textContent = `${rackEls[k].tier} · ${rackEls[k].branch}`;
+        rackEls[k].t2.textContent = `${st} · ${lib.fmt(served / 1000, 2)} kW`;
+        set("rack" + k, served > 0);
+      });
+    };
+  }
+
+  root.ReplaySld = { build, buildIec };
 })(window);
