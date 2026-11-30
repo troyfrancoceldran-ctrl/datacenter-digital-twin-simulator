@@ -7,8 +7,9 @@
 **Status: work in progress.** The power path runs from the grid through the UPS (with its Li-ion
 battery) and the transformer to the racks, with a paced runner. A battery charge estimator,
 early load shedding, one cooling unit with a setpoint controller, a room temperature model and
-run metrics are in, each with simulation results and figures below. A release check and a web
-page are still to come. Progress is tracked in [`PROGRESS.md`](PROGRESS.md).
+run metrics are in, each with simulation results and figures below, plus a replay web page
+and a live page with what-if controls. The final release check is still to come. Progress is
+tracked in [`PROGRESS.md`](PROGRESS.md).
 
 ## Try it
 
@@ -440,6 +441,11 @@ an assumption in `config.py` is missing from this list.
   highest in the afternoon, following a smooth daily curve between 10 % and 50 %.
 
 Where each value comes from: [`docs/M2_CONFIG_WORKSHEET.md`](docs/M2_CONFIG_WORKSHEET.md) §10–§11.
+
+## Contributing
+
+- Issues and pull requests are welcome; Troy reviews every one. See
+  [`CONTRIBUTING.md`](CONTRIBUTING.md) for the steps and the project's rules.
 
 ## License
 
