@@ -36,7 +36,7 @@ from assets.ups import Ups
 from assets.utilisation import DailyCosineProfile
 from control.cooling import CoolingController
 from control.shedding import TierShedding
-from engine import Engine, Scenario
+from engine import Engine, LiveInputs, Scenario
 from estimation.ekf import Ekf
 from output.sinks import JsonlSink, Sink
 
@@ -113,8 +113,9 @@ def floor_pdu() -> FloorPdu:
     )
 
 
-def racks() -> tuple[Rack, ...]:
-    server, switch, profile = r6715_server(), network_switch(), utilisation_profile()
+def racks(live: LiveInputs | None = None) -> tuple[Rack, ...]:
+    server, switch, base = r6715_server(), network_switch(), utilisation_profile()
+    profile = base if live is None else (lambda t: min(1.0, base(t) * live.load_scale))
     if c.SWITCHES_PER_RACK != 1:
         raise ValueError("Rack models exactly one top-of-rack switch")
     return tuple(
@@ -279,6 +280,7 @@ def build_m5_room(
     coast_tau_s: float = c.CRAH_COAST_TAU_S,
     controller: bool = False,
     shedding: bool = False,
+    live: LiveInputs | None = None,
 ) -> Scenario:
     """Grid -> UPS (Troy's dispatch) -> floor PDU -> racks. No cooling or thermal yet.
 
@@ -288,10 +290,15 @@ def build_m5_room(
     tier shedding (on the EKF estimate if ``estimator`` is given). All off by default."""
     if controller and not cooling:
         raise ValueError("the setpoint controller needs cooling=True")
-    rs, pdu = racks(), floor_pdu()
+    rs, pdu = racks(live), floor_pdu()
+    override = (
+        None if live is None else (lambda: {"auto": None, "out": False, "up": True}[live.grid])
+    )
     return Scenario(
         name="m5_room",
-        grid=Grid(name=schema.SLD_GRID, v_ll_v=c.V_LL_UTILITY_V, outages=outages),
+        grid=Grid(
+            name=schema.SLD_GRID, v_ll_v=c.V_LL_UTILITY_V, outages=outages, override=override
+        ),
         racks=rs,
         floor_pdu=pdu,
         ups=ups(),
@@ -305,6 +312,7 @@ def build_m5_room(
         setpoint_controller=CoolingController() if controller else None,
         shed_controller=tier_shedding() if shedding else None,
         cap_u_frac=c.CAP_LOAD_POINT_FRAC,
+        live=live,
     )
 
 

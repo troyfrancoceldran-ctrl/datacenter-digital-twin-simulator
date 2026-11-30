@@ -513,6 +513,15 @@ COOLING_SETPOINT_MAX_C: Final[float] = COOLING_TARGET_INLET_C
 # at dt 60 s than at 10 s.
 COOLING_GAIN_PER_TICK: Final[float] = 0.05
 
+# --- Live page what-ifs (W2) --------------------------------------------------------------------
+
+# ASSUMPTION: the live page may scale server load between 50 % and 150 % of the daily curve
+# (Troy, 2026-11-30); a demonstration range, not a measured spread.
+LIVE_LOAD_SCALE_MIN: Final[float] = 0.5
+
+# ASSUMPTION: upper end of the same range (utilisation is still capped at 100 %).
+LIVE_LOAD_SCALE_MAX: Final[float] = 1.5
+
 
 # --- Shedding (D3a, SPEC §6), acting on estimated SoC (D8) -------------------------------------
 

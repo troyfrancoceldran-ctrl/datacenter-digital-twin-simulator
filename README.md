@@ -297,6 +297,26 @@ computed by [`output/metrics.py`](output/metrics.py):
 - Charts use [uPlot](web/vendor/uplot/LICENSE) (MIT), saved in the repo, not loaded from the web.
   Fonts (IBM Plex) load from Google Fonts; without internet the page falls back to system fonts.
 
+## Live web page with what-ifs (W2)
+
+- The same page, but the simulation runs **live on your computer** and you can change things
+  while it runs:
+  - fail or restore the grid;
+  - override the cooling setpoint, or hand it back to Troy's controller;
+  - scale the server load (50–150 %);
+  - force the auxiliary or non-critical racks to shed, cap or stay on.
+- Each change takes effect at the next simulation tick, never halfway through one.
+- Every change is saved with its tick, so any live session can be rebuilt exactly. A real
+  session with six changes, stopped abruptly, was rebuilt with all 444 ticks identical.
+- A timing panel shows how late each tick started. It is **soft real-time: no deadline
+  guarantee.** On the test Mac, 17 of 419 ticks overran at 60× and 105 of 395 at 300×
+  (one run each; your computer will differ).
+- **Run it:** `.venv/bin/python -m runtime.live_server --speed 60`, then open
+  `http://127.0.0.1:8000/?live`. It warms up one simulated day first (a few seconds), and
+  serves only your own computer (127.0.0.1).
+- **Check a saved session replays exactly:** `.venv/bin/python -m runtime.live live_run`
+- It cannot run on GitHub Pages (Pages hosts files, not Python); the online page is the replay.
+
 ## Assumptions
 
 Every number in [`config.py`](config.py) cites a source or is listed here. These are choices made
@@ -348,6 +368,10 @@ an assumption in `config.py` is missing from this list.
 - `CRAH_COAST_TAU_SENSITIVITY_S` = 0 s and 30 s: every outage result is also shown with these
   values, so you can see how much this guess matters.
 - `CRAH_RESTART_DELAY_S` = 0 s: no delay when power returns. It never comes into play in v1 runs.
+
+**Live page what-ifs (W2)**
+- `LIVE_LOAD_SCALE_MIN` = 50 % and `LIVE_LOAD_SCALE_MAX` = 150 %: how far the live page can scale
+  the server load up or down. A demonstration range, not measured.
 
 **Cooling controller (Troy's, M7)**
 - `COOLING_SETPOINT_MAX_C` = 25 °C: the supply air is never warmer than the inlet target.

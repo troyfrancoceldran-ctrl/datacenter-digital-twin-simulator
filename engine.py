@@ -24,7 +24,7 @@ import hashlib
 import math
 import random
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import schema
 from assets.base_asset import Load, PowerSource
@@ -42,6 +42,17 @@ from model import thermal
 def derive_seed(master_seed: int, component: str) -> int:
     digest = hashlib.sha256(f"{master_seed}:{component}".encode()).digest()
     return int.from_bytes(digest[:8], "big")
+
+
+@dataclass
+class LiveInputs:
+    """What-if inputs for the live page (W2). Changed only between ticks (runtime/live.py), and
+    logged with their tick so a live run can be rebuilt exactly. Defaults change nothing."""
+
+    grid: str = "auto"  # "auto" (outage schedule), "out" or "up"
+    setpoint_c: float | None = None  # None: the setpoint controller (or fixed setpoint) decides
+    load_scale: float = 1.0  # multiplies server utilisation (capped at 1.0)
+    forced: dict[str, str] = field(default_factory=dict)  # tier -> "on" | "capped" | "shed"
 
 
 @dataclass(frozen=True)
@@ -64,6 +75,7 @@ class Scenario:
     setpoint_controller: SetpointController | None = None  # M7; None = fixed setpoint
     shed_controller: ShedController | None = None  # M5c; acts on the EKF estimate if present
     cap_u_frac: float = 1.0  # utilisation a capped rack's servers are held at (M5c)
+    live: LiveInputs | None = None  # W2 what-ifs; grid and load hooks are built by scenarios.py
 
 
 class Engine:
@@ -154,7 +166,12 @@ class Engine:
             )
             powered = bool(record["grid_available"])
             ctl = self._scenario.setpoint_controller
-            if ctl is not None:  # SPEC §5 step 2: start-of-tick room, last tick's setpoint and heat
+            live = self._scenario.live
+            if live is not None and live.setpoint_c is not None:  # manual override (W2)
+                setpoint = self._setpoint_c = live.setpoint_c
+            elif (
+                ctl is not None
+            ):  # SPEC §5 step 2: start-of-tick room, last tick's setpoint and heat
                 obs = Observation(
                     t_s,
                     powered,
@@ -196,4 +213,6 @@ class Engine:
         new = ctl.decide(obs)
         if new != self._levels:
             self._levels, self._last_change_t_s = dict(new), t_s
-        return {r.name: self._levels.get(r.tier, "on") for r in self._scenario.racks}
+        live = self._scenario.live
+        levels = {**self._levels, **(live.forced if live is not None else {})}  # W2 manual tiers
+        return {r.name: levels.get(r.tier, "on") for r in self._scenario.racks}

@@ -38,6 +38,13 @@ test("energy so far and simulated PUE over grid-up ticks only", () => {
   assert.equal(lib.energySoFar({ ...s, grid_available: s.grid_available.map(() => false) }, 0, 60).pue, null);
 });
 
+test("timing stats use nearest rank and handle no data", () => {
+  assert.deepEqual(lib.timingStats([]), { p50: null, p95: null });
+  const v = Array.from({ length: 100 }, (_, i) => (i + 1) / 1000);
+  assert.deepEqual(lib.timingStats(v), { p50: 0.05, p95: 0.095 });
+  assert.deepEqual(lib.timingStats([0.003]), { p50: 0.003, p95: 0.003 });
+});
+
 test("fmt handles missing values", () => {
   assert.equal(lib.fmt(1.23456, 2), "1.23");
   assert.equal(lib.fmt(null, 2), "–");

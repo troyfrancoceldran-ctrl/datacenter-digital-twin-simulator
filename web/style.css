@@ -88,3 +88,13 @@ h2 { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 0 0 8px; te
 }
 /* uPlot legend and axes follow the theme */
 .u-legend { color: var(--ink); font-size: 12px; }
+.live-only { display: none; }
+body.live .live-only { display: block; }
+body.live .replay-only { display: none; }
+.ctl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
+.ctl-row > span, .ctl-row > label { min-width: 130px; font-size: 13px; color: var(--ink-2); }
+.ctl-row button, .ctl-row select, .ctl-row input[type=number] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
+.ctl-row input[type=number] { width: 80px; }
+.ctl-row input[type=range] { accent-color: var(--series-1); }
+#ctl-status.bad { color: var(--critical); }
+@media (min-width: 760px) { body.live .ctl-card { grid-column: span 2; } }

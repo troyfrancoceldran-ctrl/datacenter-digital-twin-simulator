@@ -168,7 +168,7 @@ files, so Claude Code can build them while Troy works on M5–M7.
         PUE.
       - uPlot is vendored with its version, source URL and SHA-256 recorded.
 
-- [ ] **W2: Web page v2, live** (Claude; after W1 and M4)
+- [x] **W2: Web page v2, live** (Claude; after W1 and M4)
       - The paced runner streams records to the browser over the standard-library `http.server`.
       - What-if controls (outage, setpoint, utilisation, force shed) are applied at tick boundaries
         and logged, so any run replays exactly.
@@ -324,4 +324,14 @@ files, so Claude Code can build them while Troy works on M5–M7.
   JS helpers tested with `node --test web/` (now in CI). MIT licence added (Troy). Finding from
   the showcase: capping saves nothing at night (utilisation below the 50 % cap); reported, not
   changed. Phasor diagram not built (moved out of W1).
-
+- 2026-11-30: W2 done. `runtime/live.py` (what-if inputs, command checks, log, exact replay) and
+  `runtime/live_server.py` (stdlib http.server on 127.0.0.1, Server-Sent Events, POST /control);
+  the web page gains a live mode with what-if controls and a timing panel. All four controls
+  (Troy's choice), load range 50-150 % (ASSUMPTION), speeds 1/10/60/300x.
+  - Found and fixed: the command log was buffered and lost when the server was stopped mid-run;
+    logs now flush per line. A real session (6 commands, stopped abruptly) rebuilds with all
+    444 ticks identical (`python -m runtime.live <folder>`).
+  - Measured on this Mac, one run each: 17 of 419 ticks overran at 60x, 105 of 395 at 300x.
+  - One transient connection reset loading app.js was seen once and not reproduced; cause
+    UNVERIFIED.
+  - 876 Python tests and 5 JS tests pass. Next: M9 final check, then v1.0 (Troy's OK).

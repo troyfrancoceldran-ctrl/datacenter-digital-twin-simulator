@@ -42,7 +42,15 @@
     return v === null || v === undefined || Number.isNaN(v) ? "–" : Number(v).toFixed(decimals);
   }
 
-  const api = { clock, rackState, energySoFar, fmt };
+  // p50 and p95 of tick start lateness, seconds (nearest-rank); nulls when there is no data.
+  function timingStats(values) {
+    if (!values.length) return { p50: null, p95: null };
+    const v = [...values].sort((a, b) => a - b);
+    const at = (q) => v[Math.min(v.length - 1, Math.ceil((q / 100) * v.length) - 1)];
+    return { p50: at(50), p95: at(95) };
+  }
+
+  const api = { clock, rackState, energySoFar, fmt, timingStats };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ReplayLib = api;
 })(typeof window !== "undefined" ? window : globalThis);
