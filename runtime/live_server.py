@@ -52,13 +52,19 @@ class Broadcast:
 
 
 class Hub:
+    """Fans messages out to every page; a page that connects late (or reloads) first gets the
+    whole run so far, so its charts are never empty mid-run."""
+
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._clients: list[SimpleQueue[str]] = []
+        self._history: list[str] = []  # shortcut: whole run in memory (~25 MB per day at 10 s)
 
     def subscribe(self) -> SimpleQueue[str]:
         q: SimpleQueue[str] = SimpleQueue()
         with self._lock:
+            for line in self._history:
+                q.put(line)
             self._clients.append(q)
         return q
 
@@ -69,6 +75,7 @@ class Hub:
     def publish(self, msg: dict[str, Any]) -> None:
         line = json.dumps(msg, allow_nan=False)
         with self._lock:
+            self._history.append(line)
             for q in self._clients:
                 q.put(line)
 
@@ -183,13 +190,17 @@ def serve(speed: float, dt_s: float, hours: float, seed: int, out: Path, port: i
         raise ValueError(f"speed must be one of {SPEEDS}")
     out.mkdir(parents=True, exist_ok=True)
     hub = Hub()
-    commands = JsonlSink(str(out / "commands.jsonl"))
+    commands = JsonlSink(str(out / "commands.jsonl"), flush_each=True)
     live = LiveEngine(seed, log_sink=commands)
     for _ in range(round(warmup_s / dt_s)):  # day 1, not streamed, no commands yet
         live.step(dt_s)
     keys = ("t_s", *FIELDS)
-    physics = Tee(JsonlSink(str(out / "records.jsonl")), Broadcast("tick", keys, hub))
-    timing = Tee(JsonlSink(str(out / "timing.jsonl")), Broadcast("timing", None, hub))
+    physics = Tee(
+        JsonlSink(str(out / "records.jsonl"), flush_each=True), Broadcast("tick", keys, hub)
+    )
+    timing = Tee(
+        JsonlSink(str(out / "timing.jsonl"), flush_each=True), Broadcast("timing", None, hub)
+    )
     n_ticks = round(hours * c.SECONDS_PER_HOUR / dt_s)
 
     def run() -> None:

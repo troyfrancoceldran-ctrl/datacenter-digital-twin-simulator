@@ -18,14 +18,19 @@ class Sink(Protocol):
 
 
 class JsonlSink:
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, flush_each: bool = False) -> None:
+        """``flush_each``: write every line to disk at once, so the file survives the process
+        being stopped mid-run (the live server's logs); off for fast offline runs."""
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._f = self.path.open("w", encoding="utf-8")
+        self._flush_each = flush_each
 
     def write(self, record: dict[str, Any]) -> None:
         line = json.dumps(record, allow_nan=False)
         self._f.write(line + "\n")
+        if self._flush_each:
+            self._f.flush()
 
     def close(self) -> None:
         self._f.close()

@@ -72,3 +72,27 @@ def test_events_stream_ticks_and_logs_are_written(server) -> None:  # type: igno
 def test_bad_speed_is_refused(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         ls.serve(7.0, 60.0, 1.0, 1, tmp_path, 0, warmup_s=0.0)
+
+
+def test_late_page_gets_the_run_so_far(server) -> None:  # type: ignore[no-untyped-def]
+    url, sim, _ = server
+    sim.start()
+    sim.join(timeout=10)  # the whole (short) run finishes before this page connects
+    stream = urllib.request.urlopen(url + "/events", timeout=5)
+    ticks = 0
+    for raw in stream:
+        line = raw.decode().strip()
+        if line.startswith("data: ") and json.loads(line[6:])["kind"] == "tick":
+            ticks += 1
+            if ticks == 60:
+                break
+    assert ticks == 60
+
+
+def test_command_log_is_on_disk_before_the_run_ends(server) -> None:  # type: ignore[no-untyped-def]
+    # the server can be stopped at any time; the log must already be readable (replayable)
+    url, _, out = server
+    _post(url, b'{"type": "load", "scale": 1.2}')
+    ls.Handler.live.step(60.0)  # one tick applies the queued command; the run is not closed
+    log = (out / "commands.jsonl").read_text().splitlines()
+    assert [json.loads(x) for x in log] == [{"tick": 0, "type": "load", "scale": 1.2}]
