@@ -114,3 +114,5 @@ body.live .replay-only { display: none; }
 .iec-bus { stroke-width: 6; }
 .iec-mark { font: 600 15px var(--font-mono); fill: var(--ink); }
 .iec-tag { font: 11px var(--font-mono); fill: var(--ink-2); }
+.iec-blade { transition: transform .4s ease-in-out; transform-box: view-box; }
+@media (prefers-reduced-motion: reduce) { .iec-blade { transition: none; } }

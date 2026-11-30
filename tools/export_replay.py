@@ -35,7 +35,8 @@ START_S, END_S = DAY_S, DAY_S + 3 * c.SECONDS_PER_HOUR
 OUTAGE = (DAY_S + 30 * c.SECONDS_PER_MINUTE, DAY_S + 90 * c.SECONDS_PER_MINUTE)
 TAGS = tuple(r[0] for r in c.RACKS)
 FIELDS = (
-    "grid_available", "p_grid_w", "p_ups_out_w", "p_ups_loss_w", "p_batt_charge_w",
+    "grid_available", "p_grid_w", "q_grid_var", "q_svc_var", "p_ups_out_w", "p_ups_loss_w",
+    "p_batt_charge_w",
     "p_batt_discharge_w", "batt_soc_frac", "batt_soc_est_frac", "p_xfmr_loss_w", "p_pdu_loss_w",
     "i_pri_a_a", "i_pri_b_a", "i_pri_c_a", "i_line_a_a", "i_line_b_a", "i_line_c_a",
     "i_imbalance_frac", "p_it_demand_w", "p_it_served_w", "p_shed_w", "p_unserved_w",
@@ -80,13 +81,16 @@ def build(start_s: float = START_S, end_s: float = END_S, dt_s: float = DT_S) ->
         shedding=True,
         cooling=True,
         controller=True,
+        with_svc=True,
     )
     sink = ListSink()
     scenarios.run(sc, c.MASTER_SEED, dt_s, end_s, sink)
     recs = [r for r in sink.records if r["t_s"] >= start_s]
     return {
         "label": "SIMULATION ONLY - not a real data center or real telemetry",
-        "scenario": "m5_room + EKF + shedding + cooling + Troy's controller; grid out 00:30-01:30",
+        "scenario": (
+            "m5_room + EKF + shedding + cooling + Troy's controller + SVC; grid out 00:30-01:30"
+        ),
         "seed": c.MASTER_SEED,
         "dt_s": dt_s,
         "t_s": [r["t_s"] - start_s for r in recs],

@@ -33,6 +33,7 @@ import schema
 from assets.base_asset import BatteryView, BranchLoad, DispatchResult, Load, PduResult, PowerSource
 from assets.battery import LiIonPack
 from assets.pdu import FloorPdu
+from assets.svc import Svc
 from assets.ups import Ups
 
 Record = dict[str, float | int | bool]
@@ -53,6 +54,7 @@ class Bus:
         tier_order: Sequence[str] = (),
         shedding: bool = False,
         cap_u_frac: float = 1.0,
+        svc: Svc | None = None,
     ) -> None:
         names = [r.name for r in racks]
         if len(set(names)) != len(names):
@@ -80,8 +82,10 @@ class Bus:
                 r.name for r in sorted(racks, key=lambda r: (-rank[r.tier], -idx[r.name]))
             )
         self._shedding = shedding
+        self._svc = svc
         self._keys = (
             *schema.GRID_KEYS,
+            *(schema.SVC_KEYS if svc is not None else ()),
             *(schema.UPS_KEYS if ups is not None else ()),
             *schema.XFMR_KEYS,
             *schema.PDU_KEYS,
@@ -133,6 +137,10 @@ class Bus:
             )
             vals.update(ups_vals)
 
+        if self._svc is not None:  # cancels reactive power at the utility point, up to its rating
+            q_svc = self._svc.compensate(q_grid, grid_up)
+            vals["q_svc_var"] = q_svc
+            q_grid += q_svc
         p_demand = sum(d.p_w for d in requested.values())
         p_served = sum(ld.p_w for ld in loads)
         p_shed = sum((requested[n].p_w for n in shed), 0.0) + sum(  # 0.0 start: float even if empty

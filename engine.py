@@ -32,6 +32,7 @@ from assets.battery import LiIonPack
 from assets.battery_instrument import BatteryInstrument
 from assets.cooling_unit import CoolingUnit
 from assets.pdu import FloorPdu
+from assets.svc import Svc
 from assets.ups import Ups
 from bus import Bus, DispatchFn, Record
 from control.base import Observation, SetpointController, ShedController, ShedObservation
@@ -76,6 +77,7 @@ class Scenario:
     shed_controller: ShedController | None = None  # M5c; acts on the EKF estimate if present
     cap_u_frac: float = 1.0  # utilisation a capped rack's servers are held at (M5c)
     live: LiveInputs | None = None  # W2 what-ifs; grid and load hooks are built by scenarios.py
+    svc: Svc | None = None  # optional SVC at the utility point (Troy, 2026-11-30)
 
 
 class Engine:
@@ -92,6 +94,7 @@ class Engine:
             tier_order=scenario.tier_order,
             shedding=scenario.shed_controller is not None,
             cap_u_frac=scenario.cap_u_frac,
+            svc=scenario.svc,
         )
         self._tick = 0
         self._dt_s: float | None = None

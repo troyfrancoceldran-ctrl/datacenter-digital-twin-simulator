@@ -292,8 +292,11 @@ computed by [`output/metrics.py`](output/metrics.py):
   is from the recorded run.
 - Same colours and fonts as Troy's lunar microgrid page, with a dark mode that follows your system.
 - An **advanced view** redraws the single-line diagram with symbols in the style of IEC 60617
-  (breakers, rectifier and inverter, battery, Δ/Y transformer, busbar). The symbols follow
+  (breakers, rectifier and inverter, battery, Δ/Y transformer, busbar, SVC). The symbols follow
   manufacturer charts; the IEC standard itself (a paid database) was not checked.
+  - Breakers swing open and closed to show which circuits have power. The model has no
+    protection, so nothing trips: this only shows the energised state.
+  - The grid's power factor is shown live. With the online UPS it stays at 1.00.
 - An **About** section at the bottom summarises this README.
 - **Open it online:** https://troyfrancoceldran-ctrl.github.io/datacenter-digital-twin-simulator/
 - **Or locally:** double-click `web/index.html` (no server needed).

@@ -74,6 +74,7 @@ def live_scenario(inputs: LiveInputs) -> Scenario:
         controller=True,
         shedding=True,
         live=inputs,
+        with_svc=True,
     )
 
 
