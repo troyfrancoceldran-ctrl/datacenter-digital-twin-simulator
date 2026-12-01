@@ -90,12 +90,13 @@ This is a block diagram of energy flow. The electrical single-line diagram is in
 ## 2a. Single-line diagram (SLD)
 
 A single-line diagram draws one line for a 3-phase circuit. The ASCII version below is the
-reference. The web page (D23) will render the same diagram as SVG, with live values.
+reference. The web pages (D23, W1 and W2) render the same diagram as SVG, with live values.
 
 - Device tags (`UTIL-1`, `CB-1`, `TX-1`, ...) are the names used in code and in record keys.
 - Every element is either **modelled** (M) or **drawn only** (D). A drawn-only element is shown
   because a real SLD would have it, but it has no physics in v1 (a stated limit).
-- Voltages are proposed values, UNVERIFIED until checked against ANSI C84.1 (R#6) at M2.
+- Voltages are from ANSI C84.1 Table 1 (R#6), seen in the 2006 edition; the 2020 page is
+  UNVERIFIED (see `config.py`).
 
 ```
    UTIL-1  Utility service, 480Y/277 V, 3φ 4W, 60 Hz               (M: available / outage)
@@ -170,9 +171,9 @@ All symbols in *italics* become `config.py` constants at M2.
   windows). It is pure. Window edges are converted to integer ticks, and an edge that does not land
   on a tick boundary raises `ValueError`, so float time can never put an edge one tick off (E6).
   (Amended 2026-11-05 from `available(t_s)`.)
-- Nominal voltage *V_LL_UTILITY*: proposed 480Y/277 V. The value must be confirmed against ANSI C84.1
-  (R#6) at M2; until then it is UNVERIFIED. The voltage is constant, with no sag or swell (a stated
-  limit).
+- Nominal voltage *V_LL_UTILITY*: 480Y/277 V, from ANSI C84.1 Table 1 (R#6), seen in the 2006
+  edition; the 2020 page is UNVERIFIED (see `config.py`). The voltage is constant, with no sag or
+  swell (a stated limit).
 - Capacity is unlimited while available. Any service limit is an M2 assumption.
 
 ### 4.2 IT racks and hardware (`assets/rack.py`, `assets/server.py`)

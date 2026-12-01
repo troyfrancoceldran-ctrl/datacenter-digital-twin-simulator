@@ -4,12 +4,12 @@
 > on no hardware. "Digital twin" is used by analogy only, because no physical system or live data
 > feeds this model (see `docs/SPEC.md`).
 
-**Status: work in progress.** The power path runs from the grid through the UPS (with its Li-ion
+**Status: v1.0.0 released (2026-11-30).** The power path runs from the grid through the UPS (with its Li-ion
 battery) and the transformer to the racks, with a paced runner. A battery charge estimator,
 early load shedding, one cooling unit with a setpoint controller, a room temperature model and
 run metrics are in, each with simulation results and figures below, plus a replay web page
-and a live page with what-if controls. The final release check is still to come. Progress is
-tracked in [`PROGRESS.md`](PROGRESS.md).
+and a live page with what-if controls. Later work (the M10 optimizer, a Canadian voltage
+variant) is tracked in [`PROGRESS.md`](PROGRESS.md).
 
 ## Try it
 
@@ -19,7 +19,7 @@ tracked in [`PROGRESS.md`](PROGRESS.md).
   `python -m runtime.runner --speed 10 --duration 600 --out run.jsonl`
 - Long runs at a 1 s step write large files, so use a larger `--dt` for long runs.
 
-## What it will simulate
+## What it simulates
 
 - **Power path:** 480 V utility → online double-conversion UPS (Li-ion battery) → step-down
   transformer → 208 V server racks
@@ -29,8 +29,10 @@ tracked in [`PROGRESS.md`](PROGRESS.md).
   against the ASHRAE limits
 - **Battery:** state of charge estimated with an Extended Kalman Filter (EKF)
 - **Outages:** grid loss, battery ride-through, load shedding by priority, and cooling coast-down
-- **Later:** a web page with a live single-line diagram, and an AI cooling setpoint optimizer trained
-  only on this simulation's output
+- **Web pages:** a replay page and a live page with what-if controls, both with a live
+  single-line diagram (see W1 and W2 below).
+- **Not in v1.0:** an AI cooling setpoint optimizer (M10), trained only on this simulation's
+  output.
 
 ## Where to look
 
@@ -45,7 +47,7 @@ tracked in [`PROGRESS.md`](PROGRESS.md).
 
 - Every number cites a source or is labelled as an assumption.
 - No claim of savings or accuracy unless it is measured in this repo.
-- Every result will be reproducible with one command.
+- Every result reproduces with one command.
 
 ## Paced runs (soft real-time)
 
@@ -78,8 +80,8 @@ What the simulated UPS does:
 - The rule that splits power between servers and battery is Troy's code
   ([`assets/ups_dispatch.py`](assets/ups_dispatch.py)).
 
-No figures yet: plotting is added at milestone M8. Every number below comes from the files in
-`results/`. These runs use no randomness, so the seed does not change them.
+Every number below comes from the files in `results/`. These runs use no randomness, so the seed
+does not change them.
 
 **Grid failure, never restored** (grid lost at 30 min; [`results/m5_outage/`](results/m5_outage/))
 
@@ -117,7 +119,7 @@ No figures yet: plotting is added at milestone M8. Every number below comes from
 **Limits of these results**
 - One made-up room, one battery design, one load curve. Not a real UPS or real data.
 - The battery resistance is a rough value (see `CELL_R0_OHM` below). The M5b runs below include
-  double resistance; the M5 runs above do not yet.
+  double resistance; the M5 runs above do not.
 - The battery's charge is known exactly in these M5 runs. The estimate a real UPS would use is
   measured below (M5b).
 
@@ -336,9 +338,8 @@ an assumption in `config.py` is missing from this list.
 - `DAY_RUN_S` = 24 h: one normal day of server load.
 - `OUTAGE_RUN_S` = 2 h and `OUTAGE_START_S` = 30 min: the grid fails after 30 min and stays out
   longer than the battery lasts.
-- `MASTER_SEED` = 1: only makes runs repeatable. Nothing random is simulated yet, so the seed
-  does not change current results. Once sensor noise is added (M5b), results will be reported
-  over several seeds.
+- `MASTER_SEED` = 1: only makes runs repeatable. Only the battery monitor's sensor noise is
+  random; those results (M5b, M5c) are reported over 5 seeds. All other results use no randomness.
 
 **Room layout**
 - `RACKS`: 6 racks, 2 on each pair of phases, with 10, 8 or 6 servers. The uneven split makes the
@@ -370,7 +371,8 @@ an assumption in `config.py` is missing from this list.
 
 **Cooling unit**
 - Fixed supply air (13.6 °C), derived from ASHRAE's 27 °C recommended inlet maximum and the
-  design-peak heat. Until the cooling controller (M7) exists, it never changes.
+  design-peak heat. It is the fixed-setpoint baseline; Troy's controller (M7) moves it instead
+  when switched on.
 - `CRAH_COAST_TAU_S` = 10 s: after a power cut, cooling fades out over about 10 s as the fans
   spin down. No source measures this; it is estimated from a measured 30 s airflow change.
 - `CRAH_COAST_TAU_SENSITIVITY_S` = 0 s and 30 s: every outage result is also shown with these
