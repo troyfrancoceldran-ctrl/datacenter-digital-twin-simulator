@@ -2,7 +2,7 @@
 
 This file lists what this **software simulation** does not model, or models with weak or unreachable
 sources. **Troy's rule (2026-11-04):** when a source is missing or unreachable, the gap is written
-here as a limitation. The value is not invented, and the gap is not hidden. The README (M9) copies
+here as a limitation. The value is not invented, and the gap is not hidden. The README links to
 this list.
 
 Each entry gives what the limitation is, why it exists, and what it affects. R#n is

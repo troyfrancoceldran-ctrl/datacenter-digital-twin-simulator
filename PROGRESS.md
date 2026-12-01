@@ -3,7 +3,8 @@
 Data center power/thermal digital twin: a **software simulation only**. It is not a real data center,
 not real telemetry and not a product. Nothing here runs on hardware.
 
-> **Status, 2026-11-05:** M0–M4 are merged to `main`. Next: M5 (UPS).
+> **Status, 2026-11-30:** v1.0.0 is tagged (M0–M9, W1, W2 done). Next, after v1.0: M10
+> (optimizer) and the Canadian voltage variant.
 > Open decisions: none for v1.0. D14 (optimizer scope) is decided at M10.
 
 ## Working agreement
